@@ -217,7 +217,9 @@ def table(body):
     widths = [float(x) for x in re.findall(r"p\{([\d.]+)cm\}", spec)]
     widths = {"tab:comparativo": [2.2, 3.0, 3.3], "tab:calidad": [5.2, 3.0],
               "tab:composicion": [3.4, 1.5, 1.5, 2.1], "tab:sintetica": [3.0, 1.0, 1.0, 1.0, 0.9, 1.2],
-              "tab:kpi": [3.6, 1.4, 1.4, 1.6]}[lab]
+              "tab:kpi": [3.6, 1.4, 1.4, 1.6], "tab:comparison": [2.2, 3.0, 3.3], "tab:quality": [4.4, 3.8],
+              "tab:overlap": [3.6, 1.6, 1.4, 1.6], "tab:synthetic": [3.0, 1.0, 1.0, 1.0, 0.9, 1.2],
+              "tab:revenue": [2.8, 1.3, 1.3, 1.3, 1.5]}.get(lab) or [8.2 / len(widths or [1])] * len(widths or [1])
     aligns = re.sub(r"@\{\}|>\{[^}]*\}|p\{[^}]*\}", lambda m: "p" if m.group(0).startswith("p") else "", spec)
     inner = body.split("\\toprule")[1].split("\\bottomrule")[0]
     head, rest = inner.split("\\midrule")
@@ -328,6 +330,9 @@ for blk in blocks:
             para(" ".join(buf), indent=not after_eq); buf.clear(); after_eq = False
     for ln in blk.split("\n"):
         m1 = re.match(r"\\section\{(.*)\}", ln); m2 = re.match(r"\\subsection\{(.*)\}", ln)
+        m0 = re.match(r"\\section\*\{(.*)\}", ln)
+        if m0:
+            flush(); doc.add_paragraph(m0.group(1), style="Heading 1"); continue
         if m1:
             flush(); sn += 1; ssn = 0
             doc.add_paragraph("%s. %s" % (ROM[sn-1], m1.group(1)), style="Heading 1"); continue
@@ -342,7 +347,7 @@ for blk in blocks:
 
 # ---------- referencias ----------
 doc.add_paragraph("Referencias" if LANG == "es" else "References", style="Heading 1")
-bib = tex.split("\\begin{thebibliography}{24}")[1].split("\\end{thebibliography}")[0]
+bib = re.split(r"\\begin\{thebibliography\}\{\d+\}", tex)[1].split("\\end{thebibliography}")[0]
 items = re.split(r"\\bibitem\{[^}]+\}", bib)[1:]
 for i, it in enumerate(items, 1):
     p = doc.add_paragraph()

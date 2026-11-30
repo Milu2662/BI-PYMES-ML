@@ -16,8 +16,8 @@
 \node[box, right=4mm of ing] (cal) {Quality profile\\and index\\(0 to 100)};
 \node[box, below=7mm of cal] (var) {Invoice-level\\features (53,628)\\base and enriched};
 \node[box, left=4mm of var] (det) {Detectors:\\IF, LOF and\\modified z-score};
-\node[box, left=4mm of det] (eva) {Synthetic\\evaluation and\\KPI sensitivity};
-\node[box, below=7mm of eva, text width=19mm, fill=gray!8] (off) {Official\\results\\(paper tables)};
+\node[box, left=4mm of det] (eva) {Relational audit,\\case files and\\revenue sensitivity};
+\node[box, below=7mm of eva, text width=19mm, fill=gray!8] (off) {Outputs\\(CSV, JSON,\\paper tables)};
 \node[box, right=4mm of off, text width=50mm, minimum height=10mm, fill=blue!4] (tab) {Streamlit dashboard: data loading, overview, quality, exploration, detection, evaluation,\\KPI sensitivity, invoice explorer and downloads};
 \draw[arr] (src) -- (ing);
 \draw[arr] (ing) -- (cal);

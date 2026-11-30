@@ -152,8 +152,8 @@ La carpeta `paper/` tiene el artículo en formato IEEE (plantilla de conferencia
 
 | Archivo | Contenido |
 |---|---|
-| `articulo_ieee_es.tex`, `.pdf`, `.docx` | Versión en español. |
-| `article_ieee.tex`, `.pdf`, `.docx` | Versión en inglés. |
+| `article_ieee.tex`, `.pdf`, `.docx` | Versión final en inglés: resultados de la ejecución completa del software (calidad, traslape de detectores, auditoría de relaciones y sensibilidad del ingreso registrado), evaluación sintética y tablero. |
+| `articulo_ieee_es.tex`, `.pdf`, `.docx` | Versión anterior en español, basada en los notebooks (sensibilidad de siete indicadores sobre la muestra de 30.000 facturas). |
 | `figures/es/`, `figures/en/` | Figuras en PDF y PNG; `make_figures.py` las regenera desde las cifras oficiales. |
 | `figures/tikz/` | Fuente del diagrama de arquitectura. |
 

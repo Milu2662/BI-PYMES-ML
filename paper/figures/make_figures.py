@@ -181,11 +181,60 @@ def fig_quality(lang, out):
     save(fig, out, "fig_calidad" if lang == "es" else "fig_quality")
 
 
+OFFICIAL = ROOT / "results" / "official"
+
+
+def fig_overlap(lang, out):
+    """Jaccard entre los rankings de los detectores (ejecución completa del pipeline)."""
+    import pandas as pd
+    o = pd.read_csv(OFFICIAL / "pipeline_traslape_top_k.csv")
+    pairs = [("Isolation Forest", "LOF"), ("Isolation Forest", "MAD"), ("LOF", "MAD")]
+    styles = [("#1a1a1a", ""), ("#ffffff", ""), ("#8c8c8c", "////")]
+    fr = sorted(o.top_fraction_pct.unique())
+    x = np.arange(len(fr)); w = 0.26
+    fig, ax = plt.subplots(figsize=(COL_W, 2.5))
+    for i, ((a, b), (colr, h)) in enumerate(zip(pairs, styles)):
+        v = [o[(o.detector_a == a) & (o.detector_b == b) & (o.top_fraction_pct == f)].jaccard_pct.item() for f in fr]
+        bars = ax.bar(x + (i - 1) * w, v, w * 0.9, color=colr, hatch=h, edgecolor="#000000", lw=0.5,
+                      label=f"IF - {b}" if a == "Isolation Forest" else f"{a} - {b}")
+        for b_, val in zip(bars, v):
+            ax.text(b_.get_x() + b_.get_width() / 2, val + 1, num(val, 1, lang), ha="center", va="bottom",
+                    fontsize=6.6, rotation=90)
+    ax.set_xticks(x, [f"Top {num(f, 0, lang)} %" for f in fr]); ax.set_ylim(0, 68)
+    ax.set_ylabel("Jaccard (%)")
+    ax.legend(ncol=3, frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), handlelength=1.4, columnspacing=1)
+    style(ax)
+    save(fig, out, "fig_traslape" if lang == "es" else "fig_overlap")
+
+
+def fig_revenue(lang, out):
+    """Cambio con signo del ingreso registrado al excluir las facturas de cada escenario."""
+    import pandas as pd
+    k = pd.read_csv(OFFICIAL / "pipeline_sensibilidad_kpi.csv")
+    k = k[k.kpi == "recorded_revenue"].set_index("scenario")
+    order = ["Isolation Forest", "LOF", "MAD", "Current_composite_ranking_top_3pct_exploratory"]
+    names = {"es": ["Isolation\nForest", "LOF", "Z modificado\n(MAD)", "Ranking\ncompuesto 3 %"],
+             "en": ["Isolation\nForest", "LOF", "Modified\nz-score (MAD)", "Composite\nranking 3%"]}[lang]
+    v = [k.loc[s, "difference_pct_of_observed"] for s in order]
+    fig, ax = plt.subplots(figsize=(COL_W, 2.4))
+    fills = [("#1a1a1a", ""), ("#8c8c8c", "////"), ("#c4c4c4", "...."), ("#ffffff", "")]
+    for i, (val, (colr, h)) in enumerate(zip(v, fills)):
+        ax.bar(i, val, 0.6, color=colr, hatch=h, edgecolor="#000000", lw=0.5)
+        ax.text(i, val + (1.5 if val >= 0 else -1.5), num(val, 1, lang), ha="center",
+                va="bottom" if val >= 0 else "top", fontsize=7.5)
+    ax.axhline(0, color="#000000", lw=0.6)
+    ax.set_xticks(range(4), names); ax.set_ylim(-8, 70)
+    ax.set_ylabel("Cambio del ingreso registrado (%)" if lang == "es" else "Change in recorded revenue (%)")
+    style(ax)
+    save(fig, out, "fig_sensibilidad_ingreso" if lang == "es" else "fig_revenue_sensitivity")
+
+
 def main():
     for lang in ("es", "en"):
         out = Path(__file__).resolve().parent / lang
         out.mkdir(parents=True, exist_ok=True)
         fig_metrics(lang, out); fig_kpi(lang, out); fig_flags(lang, out); fig_quality(lang, out)
+        fig_overlap(lang, out); fig_revenue(lang, out)
         print("figuras listas en", out)
 
 
