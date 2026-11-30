@@ -8,9 +8,9 @@ import plotly.io as pio
 # Paleta categórica validada (orden fijo, nunca se recicla).
 METHOD_COLORS = {
     "Isolation Forest": "#1a1a1a",
-    "LOF": "#8c8c8c",
-    "Z modificado": "#c8c8c8",
-    "Z modificado (MAD)": "#c8c8c8",
+    "LOF": "#2f5d8c",
+    "Z modificado": "#b5532a",
+    "Z modificado (MAD)": "#b5532a",
     "Azar (valor esperado)": "#a0a0a0",
 }
 NEUTRAL = "#a0a0a0"
@@ -20,6 +20,7 @@ TEXT = "#111111"
 TEXT_2 = "#444444"
 GRID = "#ebebeb"
 SURFACE = "#ffffff"
+BLUE, RED = "#2f5d8c", "#b5532a"  # únicos colores además del negro y los grises
 SEQ = ["#d9d9d9", "#c8c8c8", "#a6a6a6", "#7a7a7a", "#555555", "#333333", "#1a1a1a"]
 
 METHOD_KEYS = {"Isolation Forest": "if_flag", "LOF": "lof_flag", "Z modificado": "mad_flag"}
@@ -30,7 +31,7 @@ def register_template() -> None:
     t.layout = go.Layout(
         font=dict(family="Source Sans Pro, Arial, sans-serif", size=13, color=TEXT),
         paper_bgcolor=SURFACE, plot_bgcolor=SURFACE,
-        colorway=["#1a1a1a", "#8c8c8c", "#c8c8c8", "#b5b5b5"],
+        colorway=["#1a1a1a", "#2f5d8c", "#b5532a", "#9e9e9e"],
         margin=dict(l=10, r=10, t=48, b=10),
         title=dict(font=dict(size=14, color=TEXT), x=0, xanchor="left"),
         xaxis=dict(showgrid=False, linecolor="#9e9e9e", ticks="outside", tickcolor="#9e9e9e",
@@ -108,6 +109,13 @@ h1 { font-size: 1.75rem !important; font-weight: 700 !important; }
        background: #ffffff; color: var(--ink); border: 1px solid #111111; }
 .badge-run { display:inline-block; padding: 2px 9px; border-radius: 4px; font-size: .78rem; font-weight: 600;
        background: #ffffff; color: #000000; border: 1px solid #bfbfbf; letter-spacing: .03em; }
+table.resumen { border-collapse: collapse; width: 100%; font-size: .95rem; margin: .2rem 0 1rem 0; }
+table.resumen td { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 5px 10px 5px 0;
+                   color: var(--ink); vertical-align: top; }
+table.resumen td.v { text-align: right; font-weight: 600; white-space: nowrap; padding-right: 18px; }
+table.resumen td.s { color: var(--ink2); }
+p.dato { font-size: .95rem; color: var(--ink); margin: 0 0 .3rem 0; }
+.lead { font-size: .95rem; color: var(--ink); line-height: 1.55; margin-bottom: .6rem; }
 [data-testid="stSidebar"] { background: #f6f6f6; border-right: 1px solid var(--line); }
 [data-testid="stMetricValue"] { font-size: 1.4rem; }
 </style>
@@ -115,6 +123,16 @@ h1 { font-size: 1.75rem !important; font-weight: 700 !important; }
 
 
 def kpi_html(label: str, value: str, sub: str = "", accent: bool = False, help_: str = "") -> str:
-    title = f' title="{help_}"' if help_ else ""
-    return (f'<div class="kpi{" accent" if accent else ""}"{title}><div class="lbl">{label}</div>'
-            f'<div class="val">{value}</div><div class="sub">{sub}</div></div>')
+    """Dato suelto en una línea de texto: etiqueta y valor con el mismo tamaño de letra."""
+    extra = f" ({sub})" if sub else ""
+    return f'<p class="dato">{label}: <b>{value}</b>{extra}</p>'
+
+
+def kpi_table(items: list[tuple]) -> str:
+    """Tabla simple con una fila por indicador, sin recuadros."""
+    rows = []
+    for it in items:
+        label, value = it[0], it[1]
+        sub = it[2] if len(it) > 2 else ""
+        rows.append(f"<tr><td>{label}</td><td class='v'>{value}</td><td class='s'>{sub}</td></tr>")
+    return "<table class='resumen'>" + "".join(rows) + "</table>"

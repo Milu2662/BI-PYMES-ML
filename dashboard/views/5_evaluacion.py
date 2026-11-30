@@ -48,7 +48,7 @@ with tab_off:
         fig = go.Figure()
         fig.add_bar(x=methods["method"], y=methods["tp"], name="Verdaderos positivos", marker_color="#333333",
                     hovertemplate="%{x}<br>%{y:,} alteradas encontradas<extra></extra>")
-        fig.add_bar(x=methods["method"], y=methods["fp"], name="Falsos positivos", marker_color="#b5b5b5",
+        fig.add_bar(x=methods["method"], y=methods["fp"], name="Falsos positivos", marker_color="#b5532a",
                     hovertemplate="%{x}<br>%{y:,} alertas sin alteración<extra></extra>")
         fig.update_layout(barmode="group", title="Alertas correctas e incorrectas", yaxis=dict(type="log", title="Facturas (escala log)"),
                           height=340)
@@ -110,7 +110,7 @@ with tab_new:
         n, seed, cont, metrics = st.session_state["ev_new"]
         st.markdown(f"Muestra de {fmt_int(n)} facturas, semilla {seed}, {fmt_num(cont * 100, 0)} % alteradas.")
         fig = go.Figure()
-        for metric, name, col in [("precision", "Precisión", "#c8c8c8"), ("recall", "Exhaustividad", "#7a7a7a"), ("f1", "F1", "#1a1a1a")]:
+        for metric, name, col in [("precision", "Precisión", "#2f5d8c"), ("recall", "Exhaustividad", "#b5532a"), ("f1", "F1", "#1a1a1a")]:
             fig.add_bar(x=metrics["model"], y=metrics[metric], name=name, marker_color=col,
                         hovertemplate="%{x}<br>" + name + ": %{y:.3f}<extra></extra>")
         fig.add_hline(y=cont, line_dash="dash", line_color="#444444", annotation_text="F1 esperado al azar")

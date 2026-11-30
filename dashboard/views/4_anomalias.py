@@ -131,7 +131,7 @@ with tab_art:
     t = t.sort_values("score", ascending=False).rename(columns=NAMES)
     st.caption(f"{fmt_int(len(t))} facturas. Haz clic en un encabezado para ordenar.")
     st.dataframe(t, hide_index=True, width="stretch", height=380, column_config=COLFMT)
-    st.info(DISCLAIMER)
+    note(DISCLAIMER)
 
 # ------------------------------------------------------------------ interactiva
 with tab_run:
@@ -202,4 +202,4 @@ with tab_run:
                     "Hora": r["created"], "Método": r["method"], "Variables": r["feature_set"], "Facturas": r["scope"],
                     "Contaminación": r["contamination"], "Umbral": r["threshold"], "Vecinos": r["n_neighbors"],
                     "Marcadas": int(r["result"]["flag"].sum())} for r in runs]), hide_index=True, width="stretch")
-        st.info(DISCLAIMER)
+        note(DISCLAIMER)

@@ -17,10 +17,10 @@ SHOTS = ROOT / "assets" / "screenshots"
 SCALE = 2880 / 700  # las coordenadas de abajo se midieron sobre una vista de 700 px de ancho
 X0, X1 = 172, 672
 PANELS = [  # (archivo, y inicial, y final aproximada) en la vista de 700 px
-    ("01_resumen_ejecutivo.png", 22, 318),
-    ("04_deteccion_anomalias.png", 22, 357),
-    ("05_evaluacion_modelos.png", 22, 362),
-    ("06_sensibilidad_indicadores.png", 22, 400),
+    ("01_resumen_ejecutivo.png", 22, 343),
+    ("04_deteccion_anomalias.png", 22, 364),
+    ("05_evaluacion_modelos.png", 22, 366),
+    ("06_sensibilidad_indicadores.png", 22, 371),
 ]
 LETTERS = ["(a)", "(b)", "(c)", "(d)"]
 

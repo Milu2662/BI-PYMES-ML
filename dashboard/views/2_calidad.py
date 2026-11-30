@@ -45,7 +45,7 @@ with c2:
     fig = go.Figure()
     fig.add_bar(y=rules["regla"], x=rules["cumple"], name="Cumple", orientation="h", marker_color=ACCENT,
                 hovertemplate="%{y}<br>Cumple: %{x:,}<extra></extra>")
-    fig.add_bar(y=rules["regla"], x=rules["no_cumple"], name="No cumple", orientation="h", marker_color="#8c8c8c",
+    fig.add_bar(y=rules["regla"], x=rules["no_cumple"], name="No cumple", orientation="h", marker_color="#b5532a",
                 customdata=rules["pct_no_cumple"],
                 hovertemplate="%{y}<br>No cumple: %{x:,} (%{customdata:.2f} %)<extra></extra>")
     fig.update_layout(barmode="stack", title="Líneas que cumplen y no cumplen cada regla", height=380,
@@ -71,7 +71,7 @@ with c4:
     fig.add_bar(y=contrib["dim"], x=contrib["aporte"], orientation="h", name="Aporte al índice", marker_color=ACCENT,
                 hovertemplate="%{y}: %{x:.2f} puntos<extra></extra>")
     fig.add_bar(y=contrib["dim"], x=contrib["max"] - contrib["aporte"], orientation="h", name="Puntos perdidos",
-                marker_color="#8c8c8c", hovertemplate="%{y}: %{x:.2f} puntos perdidos<extra></extra>")
+                marker_color="#b5532a", hovertemplate="%{y}: %{x:.2f} puntos perdidos<extra></extra>")
     fig.update_layout(barmode="stack", title="Aporte de cada dimensión al índice", height=300, xaxis_title="Puntos",
                       yaxis=dict(autorange="reversed"))
     plot(fig, "q_contrib")

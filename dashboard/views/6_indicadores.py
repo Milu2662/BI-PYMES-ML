@@ -17,13 +17,10 @@ b = get_bundle()
 K = off.KPI_SENSITIVITY
 M = ["Isolation Forest", "LOF", "Z modificado"]
 
-c1, c2 = st.columns(2)
-c1.markdown('<div class="callout"><div class="big">3 % de las facturas = 23,0 % del ingreso</div>'
-            'Las 900 facturas que marca Isolation Forest en la muestra de 30.000 concentran el 23,0 % del ingreso '
-            'registrado y el 25,8 % de la cantidad vendida.</div>', unsafe_allow_html=True)
-c2.markdown('<div class="callout orange"><div class="big">3 % de las facturas = 2,3 % del ingreso</div>'
-            'Las 900 facturas que marca LOF, la misma cantidad, mueven el ingreso solo un 2,3 %. '
-            'El z modificado, que marca el 40 % de la muestra, lo mueve un 62,1 %.</div>', unsafe_allow_html=True)
+st.markdown('<p class="lead">Con el mismo número de alertas, los métodos mueven los indicadores de forma muy distinta. '
+            'Las 900 facturas que marca Isolation Forest en la muestra de 30.000 concentran el 23,0 % del ingreso registrado '
+            'y el 25,8 % de la cantidad vendida. Las 900 que marca LOF mueven el ingreso solo un 2,3 %. El z modificado, '
+            'que marca el 40 % de la muestra, lo mueve un 62,1 %.</p>', unsafe_allow_html=True)
 st.write("")
 st.markdown('<span class="badge-off">Resultados oficiales</span> <span class="tag">Muestra de 30.000 facturas sin alterar</span>'
             '<span class="tag">Semilla 42</span><span class="tag">9 variables</span>', unsafe_allow_html=True)

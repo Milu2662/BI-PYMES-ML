@@ -102,7 +102,7 @@ with c2:
     fig = go.Figure(go.Histogram(x=np.log10(pos), nbinsx=70, marker_color=NEUTRAL_LIGHT, name="Todas las facturas",
                                  hovertemplate="%{y:,} facturas<extra></extra>"))
     if row[var] > 0:
-        fig.add_vline(x=np.log10(row[var]), line_color="#8c8c8c", line_width=3,
+        fig.add_vline(x=np.log10(row[var]), line_color="#b5532a", line_width=3,
                       annotation_text=f"Factura {inv_id}", annotation_position="top")
     fig.update_layout(title=f"{FEATURE_LABELS[var]} (escala log10)", height=360, xaxis_title="log10 del valor",
                       yaxis_title="Facturas", bargap=0.03)

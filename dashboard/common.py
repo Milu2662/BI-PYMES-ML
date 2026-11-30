@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src import data_service as ds  # noqa: E402
-from src.visualization import CSS, kpi_html, register_template  # noqa: E402
+from src.visualization import CSS, kpi_html, kpi_table, register_template  # noqa: E402
 
 register_template()
 
@@ -27,13 +27,12 @@ def page_header(title: str, subtitle: str) -> None:
 
 
 def kpi_row(items: list[tuple]) -> None:
-    cols = st.columns(len(items))
-    for col, it in zip(cols, items):
-        label, value = it[0], it[1]
-        sub = it[2] if len(it) > 2 else ""
-        accent = it[3] if len(it) > 3 else False
-        help_ = it[4] if len(it) > 4 else ""
-        col.markdown(kpi_html(label, value, sub, accent, help_), unsafe_allow_html=True)
+    """Cifras principales en una tabla simple de dos columnas, sin recuadros."""
+    half = (len(items) + 1) // 2
+    cols = st.columns(2, gap="large") if len(items) > 3 else [st.container()]
+    parts = [items[:half], items[half:]] if len(items) > 3 else [items]
+    for col, part in zip(cols, parts):
+        col.markdown(kpi_table(part), unsafe_allow_html=True)
 
 
 def note(html: str) -> None:
