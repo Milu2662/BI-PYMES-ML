@@ -1,0 +1,5 @@
+method,precision,recall,f1,tp,fp
+Isolation Forest,0.041,0.041,0.041,37,863
+LOF,0.196,0.196,0.196,176,724
+Z modificado (MAD),0.059,0.813,0.111,732,11583
+Azar (valor esperado),0.03,0.03,0.03,27,873

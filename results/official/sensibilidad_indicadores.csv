@@ -1,0 +1,8 @@
+kpi,kpi_es,Isolation Forest,LOF,Z modificado
+recorded_revenue,Ingreso registrado,23.0,2.3,62.1
+quantity_sum,Cantidad total,25.8,7.7,63.1
+mean_unit_price,Precio unitario medio,31.3,2.3,34.7
+records,Líneas de transacción,14.2,1.0,55.2
+cancellation_lines,Líneas de cancelación,5.2,9.5,42.0
+invoices,Facturas,3.0,3.0,39.7
+customers,Clientes,0.7,0.4,15.7

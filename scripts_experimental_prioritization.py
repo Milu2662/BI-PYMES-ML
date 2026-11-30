@@ -20,7 +20,7 @@ from src.prioritization import build_anomaly_prioritization
 
 
 ROOT = Path(__file__).resolve().parent
-METRICS = ROOT / "results" / "metrics"
+METRICS = Path(__import__("os").environ.get("BI_PYMES_ML_METRICS", ROOT / "results/metrics"))
 RAW = Path(__import__("os").environ.get("BI_PYMES_ML_DATA", ROOT / "data" / "raw" / "online_retail_II.xlsx"))
 TOP_K = (0.01, 0.03, 0.05, 0.10)
 

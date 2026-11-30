@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_INPUT = ROOT / "data/raw/online_retail_II.xlsx"
-METRICS = ROOT / "results/metrics"
+METRICS = Path(os.environ.get("BI_PYMES_ML_METRICS", ROOT / "results/metrics"))
 
 STAGES = [
     ("Detección y priorización", "scripts_experimental_prioritization.py", [
@@ -115,8 +115,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Ejecuta BI-PYMES-ML de principio a fin.")
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT,
                         help="Excel compatible con Online Retail II (por defecto data/raw/online_retail_II.xlsx).")
+    parser.add_argument("--output-dir", type=Path, default=None,
+                        help="Carpeta de resultados (por defecto results/metrics). Úsala para pruebas aisladas.")
     args = parser.parse_args()
     source = args.input.expanduser().resolve()
+    global METRICS
+    if args.output_dir is not None:
+        METRICS = args.output_dir.expanduser().resolve()
+    print(f"Resultados en: {METRICS}", flush=True)
 
     print("=" * 72, flush=True)
     print("BI-PYMES-ML | EJECUCIÓN INTEGRAL", flush=True)
@@ -127,6 +133,7 @@ def main() -> int:
 
     env = os.environ.copy()
     env["BI_PYMES_ML_DATA"] = str(source)
+    env["BI_PYMES_ML_METRICS"] = str(METRICS)
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     python = sys.executable
     manifest = {

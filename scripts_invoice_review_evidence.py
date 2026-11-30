@@ -11,8 +11,8 @@ from src.anomaly_detection import FEATURES
 
 ROOT = Path(__file__).resolve().parent
 RAW = Path(__import__("os").environ.get("BI_PYMES_ML_DATA", ROOT / "data/raw/online_retail_II.xlsx"))
-RANKING = ROOT / "results/metrics/invoice_anomaly_priority_ranking.csv"
-OUT = ROOT / "results/metrics/invoice_review_evidence_top100.csv"
+RANKING = Path(__import__("os").environ.get("BI_PYMES_ML_METRICS", ROOT / "results/metrics")) / "invoice_anomaly_priority_ranking.csv"
+OUT = Path(__import__("os").environ.get("BI_PYMES_ML_METRICS", ROOT / "results/metrics")) / "invoice_review_evidence_top100.csv"
 
 
 def main():

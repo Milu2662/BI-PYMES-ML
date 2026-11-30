@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
-METRICS = ROOT / "results/metrics"
+METRICS = Path(__import__("os").environ.get("BI_PYMES_ML_METRICS", ROOT / "results/metrics"))
 RAW = Path(__import__("os").environ.get("BI_PYMES_ML_DATA", ROOT / "data/raw/online_retail_II.xlsx"))
 
 
@@ -185,7 +185,7 @@ def main():
     print(degree.head(20).to_string(index=False))
     print("\nComponentes de mayor tamaño:")
     print(component_df.head(20).to_string(index=False))
-    print("\nArchivos generados en results/metrics:")
+    print(f"\nArchivos generados en {METRICS}:")
     print("invoice_link_product_similarity.csv")
     print("invoice_link_multi_counterparty_audit.csv")
     print("invoice_link_candidate_components.csv")
