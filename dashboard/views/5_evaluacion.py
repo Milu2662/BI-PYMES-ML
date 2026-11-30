@@ -18,7 +18,7 @@ methods = S[S.method != "Azar (valor esperado)"]
 rand_f1 = float(S.loc[S.method == "Azar (valor esperado)", "f1"].iloc[0])
 
 with tab_off:
-    st.markdown('<span class="badge-off">RESULTADOS OFICIALES</span> <span class="tag">Muestra de 30.000 facturas</span>'
+    st.markdown('<span class="badge-off">Resultados oficiales</span> <span class="tag">Muestra de 30.000 facturas</span>'
                 '<span class="tag">900 alteradas (3 %)</span><span class="tag">Semilla 42</span><span class="tag">9 variables</span>',
                 unsafe_allow_html=True)
     st.write("")
@@ -37,18 +37,18 @@ with tab_off:
                                    marker_color=[METHOD_COLORS[m] for m in methods["method"]], marker_cornerradius=3,
                                    text=[fmt_num(v, 3) for v in methods[metric]], textposition="outside", cliponaxis=False,
                                    hovertemplate="%{x}: %{y:.3f}<extra></extra>"))
-            fig.add_hline(y=0.030, line_dash="dash", line_color="#5b6573",
+            fig.add_hline(y=0.030, line_dash="dash", line_color="#444444",
                           annotation_text="azar 0,030", annotation_position="top right",
-                          annotation_font=dict(size=11, color="#5b6573"))
+                          annotation_font=dict(size=11, color="#444444"))
             fig.update_layout(title=title, yaxis=dict(range=[0, 0.95]), height=330, showlegend=False)
             plot(fig, f"ev_{metric}")
 
     c1, c2 = st.columns([1.2, 1])
     with c1:
         fig = go.Figure()
-        fig.add_bar(x=methods["method"], y=methods["tp"], name="Verdaderos positivos", marker_color="#1757ac",
+        fig.add_bar(x=methods["method"], y=methods["tp"], name="Verdaderos positivos", marker_color="#333333",
                     hovertemplate="%{x}<br>%{y:,} alteradas encontradas<extra></extra>")
-        fig.add_bar(x=methods["method"], y=methods["fp"], name="Falsos positivos", marker_color="#f2a600",
+        fig.add_bar(x=methods["method"], y=methods["fp"], name="Falsos positivos", marker_color="#b5b5b5",
                     hovertemplate="%{x}<br>%{y:,} alertas sin alteración<extra></extra>")
         fig.update_layout(barmode="group", title="Alertas correctas e incorrectas", yaxis=dict(type="log", title="Facturas (escala log)"),
                           height=340)
@@ -59,7 +59,7 @@ with tab_off:
                                marker_color=[METHOD_COLORS[m] for m in ratio["method"]],
                                text=[fmt_num(v, 1) + " ×" for v in ratio["veces"]], textposition="outside", cliponaxis=False,
                                hovertemplate="%{y}: F1 %{x:.1f} veces el azar<extra></extra>"))
-        fig.add_vline(x=1, line_dash="dash", line_color="#5b6573")
+        fig.add_vline(x=1, line_dash="dash", line_color="#444444")
         fig.update_layout(title="F1 frente al resultado esperado del azar", xaxis_title="Veces el F1 del azar",
                           height=340, yaxis=dict(autorange="reversed"), margin=dict(r=50))
         plot(fig, "ev_ratio")
@@ -87,7 +87,7 @@ with tab_off:
             st.dataframe(r, hide_index=True, width="stretch")
 
 with tab_new:
-    st.markdown('<span class="badge-run">EVALUACIÓN INTERACTIVA</span> Se calcula con otra semilla o tamaño de muestra. '
+    st.markdown('<span class="badge-run">Evaluación interactiva</span> Se calcula con otra semilla o tamaño de muestra. '
                 'No modifica ni reemplaza los resultados oficiales.', unsafe_allow_html=True)
     st.write("")
     b = get_bundle()
@@ -110,10 +110,10 @@ with tab_new:
         n, seed, cont, metrics = st.session_state["ev_new"]
         st.markdown(f"Muestra de {fmt_int(n)} facturas, semilla {seed}, {fmt_num(cont * 100, 0)} % alteradas.")
         fig = go.Figure()
-        for metric, name, col in [("precision", "Precisión", "#9dc8f7"), ("recall", "Exhaustividad", "#338ced"), ("f1", "F1", "#0e3d7e")]:
+        for metric, name, col in [("precision", "Precisión", "#c8c8c8"), ("recall", "Exhaustividad", "#7a7a7a"), ("f1", "F1", "#1a1a1a")]:
             fig.add_bar(x=metrics["model"], y=metrics[metric], name=name, marker_color=col,
                         hovertemplate="%{x}<br>" + name + ": %{y:.3f}<extra></extra>")
-        fig.add_hline(y=cont, line_dash="dash", line_color="#5b6573", annotation_text="F1 esperado al azar")
+        fig.add_hline(y=cont, line_dash="dash", line_color="#444444", annotation_text="F1 esperado al azar")
         fig.update_layout(barmode="group", title="Métricas de la evaluación interactiva", height=340)
         plot(fig, "ev_new")
         st.dataframe(metrics, hide_index=True, width="stretch")

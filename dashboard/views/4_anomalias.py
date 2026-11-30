@@ -27,7 +27,7 @@ tab_art, tab_run = st.tabs(["Configuración del artículo", "Ejecución interact
 
 # ------------------------------------------------------------------ artículo
 with tab_art:
-    st.markdown('<span class="badge-off">CONFIGURACIÓN DEL ARTÍCULO</span> '
+    st.markdown('<span class="badge-off">Configuración del artículo</span> '
                 '<span class="tag">IF: 300 árboles, 9 variables</span><span class="tag">LOF: 20 vecinos, 14 variables</span>'
                 '<span class="tag">Z modificado: umbral 3,5, 14 variables</span><span class="tag">Contaminación 3 %</span>',
                 unsafe_allow_html=True)
@@ -47,7 +47,7 @@ with tab_art:
     with c1:
         counts = I["n_methods"].value_counts().reindex([0, 1, 2, 3], fill_value=0)
         fig = go.Figure(go.Bar(x=["Ninguno", "Uno", "Dos", "Tres"], y=counts.values, marker_cornerradius=3,
-                               marker_color=[NEUTRAL_LIGHT, "#9dc8f7", "#338ced", "#0e3d7e"],
+                               marker_color=[NEUTRAL_LIGHT, "#c8c8c8", "#7a7a7a", "#1a1a1a"],
                                text=[fmt_int(v) for v in counts.values], textposition="outside", cliponaxis=False,
                                hovertemplate="%{x}: %{y:,} facturas<extra></extra>"))
         fig.update_layout(title="Facturas según cuántos métodos las marcan", yaxis_title="Facturas", height=340)
@@ -55,7 +55,7 @@ with tab_art:
     with c2:
         names = list(flags)
         mat = np.array([[int(((flags[a] == 1) & (flags[c] == 1)).sum()) for c in names] for a in names])
-        fig = go.Figure(go.Heatmap(z=mat, x=names, y=names, colorscale=[[0, "#eef5fd"], [1, "#0e3d7e"]],
+        fig = go.Figure(go.Heatmap(z=mat, x=names, y=names, colorscale=[[0, "#f2f2f2"], [1, "#1a1a1a"]],
                                    showscale=False, text=[[fmt_int(v) for v in r] for r in mat], texttemplate="%{text}",
                                    hovertemplate="%{y} y %{x}: %{z:,} facturas<extra></extra>", xgap=2, ygap=2))
         fig.update_layout(title="Facturas marcadas en común entre métodos", height=340, yaxis=dict(autorange="reversed"))
@@ -135,7 +135,7 @@ with tab_art:
 
 # ------------------------------------------------------------------ interactiva
 with tab_run:
-    st.markdown('<span class="badge-run">EJECUCIÓN INTERACTIVA</span> Estos resultados no reemplazan las cifras del '
+    st.markdown('<span class="badge-run">Ejecución interactiva</span> Estos resultados no reemplazan las cifras del '
                 'artículo. Se guardan solo en esta sesión y se pueden descargar.', unsafe_allow_html=True)
     st.write("")
     with st.form("run_form"):

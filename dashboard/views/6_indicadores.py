@@ -25,7 +25,7 @@ c2.markdown('<div class="callout orange"><div class="big">3 % de las facturas = 
             'Las 900 facturas que marca LOF, la misma cantidad, mueven el ingreso solo un 2,3 %. '
             'El z modificado, que marca el 40 % de la muestra, lo mueve un 62,1 %.</div>', unsafe_allow_html=True)
 st.write("")
-st.markdown('<span class="badge-off">RESULTADOS OFICIALES</span> <span class="tag">Muestra de 30.000 facturas sin alterar</span>'
+st.markdown('<span class="badge-off">Resultados oficiales</span> <span class="tag">Muestra de 30.000 facturas sin alterar</span>'
             '<span class="tag">Semilla 42</span><span class="tag">9 variables</span>', unsafe_allow_html=True)
 
 long = K.melt(id_vars=["kpi", "kpi_es"], value_vars=M, var_name="method", value_name="pct")

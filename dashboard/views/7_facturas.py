@@ -84,11 +84,11 @@ pct = [float((I[c] < row[c]).mean() * 100 + (I[c] == row[c]).mean() * 50) for c 
 c1, c2 = st.columns([1.2, 1])
 with c1:
     fig = go.Figure(go.Bar(y=[FEATURE_LABELS[c] for c in vars_], x=pct, orientation="h", marker_cornerradius=3,
-                           marker_color=[ACCENT if (p > 97.5 or p < 2.5) else "#9dc8f7" for p in pct],
+                           marker_color=[ACCENT if (p > 97.5 or p < 2.5) else "#c8c8c8" for p in pct],
                            text=[fmt_num(p, 1) for p in pct], textposition="outside", cliponaxis=False,
                            customdata=[row[c] for c in vars_],
                            hovertemplate="%{y}<br>Valor: %{customdata:,.2f}<br>Percentil: %{x:.1f}<extra></extra>"))
-    fig.add_vline(x=50, line_dash="dot", line_color="#5b6573")
+    fig.add_vline(x=50, line_dash="dot", line_color="#444444")
     fig.update_layout(title="Percentil de la factura en cada variable (50 = mediana)", height=400,
                       xaxis=dict(range=[0, 108], title="Percentil dentro de las 53.628 facturas"),
                       yaxis=dict(autorange="reversed"))
@@ -102,7 +102,7 @@ with c2:
     fig = go.Figure(go.Histogram(x=np.log10(pos), nbinsx=70, marker_color=NEUTRAL_LIGHT, name="Todas las facturas",
                                  hovertemplate="%{y:,} facturas<extra></extra>"))
     if row[var] > 0:
-        fig.add_vline(x=np.log10(row[var]), line_color="#f47230", line_width=3,
+        fig.add_vline(x=np.log10(row[var]), line_color="#8c8c8c", line_width=3,
                       annotation_text=f"Factura {inv_id}", annotation_position="top")
     fig.update_layout(title=f"{FEATURE_LABELS[var]} (escala log10)", height=360, xaxis_title="log10 del valor",
                       yaxis_title="Facturas", bargap=0.03)

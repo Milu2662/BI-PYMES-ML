@@ -103,7 +103,7 @@ with c4:
 c5, c6 = st.columns(2)
 with c5:
     fig = go.Figure()
-    fig.add_bar(x=m["month"], y=m["cancel_invoices"], marker_color="#f47230", marker_cornerradius=3, name="Facturas canceladas",
+    fig.add_bar(x=m["month"], y=m["cancel_invoices"], marker_color="#8c8c8c", marker_cornerradius=3, name="Facturas canceladas",
                 hovertemplate="%{x|%b %Y}<br>%{y:,} cancelaciones<extra></extra>")
     fig.update_layout(title="Facturas de cancelación por mes", yaxis_title="Facturas", height=320)
     plot(fig, "e_canc")

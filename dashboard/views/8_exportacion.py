@@ -64,7 +64,7 @@ items = [
 for label, fname, fn in items:
     c1, c2, c3 = st.columns([3, 1, 1])
     df = fn()
-    c1.markdown(f"**{label}**  \n<span style='color:#5b6573;font-size:.85rem'>{fmt_int(len(df))} filas, "
+    c1.markdown(f"**{label}**  \n<span style='color:#444444;font-size:.85rem'>{fmt_int(len(df))} filas, "
                 f"{len(df.columns)} columnas</span>", unsafe_allow_html=True)
     c2.download_button("CSV", cached_csv(fname, b.sha256, fn), f"{fname}.csv", "text/csv", key=f"c_{fname}",
                        width="stretch")
