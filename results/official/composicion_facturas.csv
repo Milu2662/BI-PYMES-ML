@@ -1,0 +1,4 @@
+invoice_type,tipo,facturas,base_pct,enriquecido_pct
+STANDARD_ONLY,Solo productos,48203,1.1,0.2
+MIXED,Mixta,3994,10.3,4.3
+SPECIAL_ONLY,Solo códigos especiales,1431,46.1,92.2

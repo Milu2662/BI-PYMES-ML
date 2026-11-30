@@ -1,0 +1,36 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\begin{document}
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={execute at begin node={\hyphenpenalty=10000}, draw, thick, rounded corners=1.5pt, align=center, minimum height=10mm, text width=20mm, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  grp/.style={draw, dashed, gray!70, rounded corners=3pt, inner sep=2.2mm},
+  lab/.style={font=\tiny\itshape, text=gray!80!black}
+]
+\node[box] (src) {Online Retail II\\(UCI, .xlsx)\\1.067.371 líneas};
+\node[box, right=4mm of src] (ing) {Ingesta y\\estandarización\\(dos hojas)};
+\node[box, right=4mm of ing] (cal) {Perfil de calidad\\e índice\\(0 a 100)};
+\node[box, below=7mm of cal] (var) {Variables por\\factura (53.628)\\base y enriquecidas};
+\node[box, left=4mm of var] (det) {Detectores:\\IF, LOF y\\z modificado};
+\node[box, left=4mm of det] (eva) {Evaluación\\sintética y\\sensibilidad KPI};
+\node[box, below=7mm of eva, text width=19mm, fill=gray!8] (off) {Resultados\\oficiales\\(tablas del artículo)};
+\node[box, right=4mm of off, text width=50mm, minimum height=10mm, fill=blue!4] (tab) {Tablero Streamlit: carga de datos, resumen, calidad, exploración, detección, evaluación,\\sensibilidad de indicadores, explorador de facturas y descargas};
+\draw[arr] (src) -- (ing);
+\draw[arr] (ing) -- (cal);
+\draw[arr] (cal) -- (var);
+\draw[arr] (var) -- (det);
+\draw[arr] (det) -- (eva);
+\draw[arr] (eva) -- (off);
+\draw[arr] (det.south) -- (det.south |- tab.north);
+\draw[arr, dashed] (off) -- (tab);
+\begin{scope}[on background layer]
+\node[grp, fit=(ing)(cal)(var)(det)(eva)] (g1) {};
+\end{scope}
+\node[lab, anchor=south east] at (g1.north east) {Motor de análisis (src/)};
+\node[lab, anchor=north east] at ([yshift=-1mm]tab.south east) {Capa de visualización (app.py, dashboard/)};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,345 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\graphicspath{{figures/es/}}
+\def\UrlBreaks{\do\/\do-\do.}
+
+\pdfinfo{/Author (Johan Sebastian Gutierrez Perez; Luisa Fernanda Velasco Lopez)}
+\begin{document}
+
+\title{Detección no supervisada de facturas atípicas y sensibilidad de indicadores de negocio: un estudio con datos de comercio minorista en línea}
+
+\author{\IEEEauthorblockN{Johan Sebastián Gutiérrez Pérez}
+\IEEEauthorblockA{Código 20211020098\\
+Universidad Distrital Francisco José de Caldas\\
+Bogotá, Colombia}
+\and
+\IEEEauthorblockN{Luisa Fernanda Velasco López}
+\IEEEauthorblockA{Código 20212020106\\
+Universidad Distrital Francisco José de Caldas\\
+Bogotá, Colombia}}
+
+\maketitle
+
+{\footnotesize\bfseries\noindent\textit{Resumen:} Este artículo presenta un flujo de inteligencia de negocios que perfila la calidad de un conjunto de datos transaccionales, marca facturas atípicas con métodos no supervisados y mide cuánto cambian los indicadores de negocio cuando esas facturas se excluyen. Se comparan Isolation Forest, Local Outlier Factor (LOF) y un puntaje z modificado basado en la desviación absoluta mediana (MAD) sobre las 53.628 facturas del conjunto Online Retail II. Para tener una referencia medible, se inyectaron alteraciones sintéticas en el 3~\% de una muestra de 30.000 facturas. LOF obtuvo el mejor F1 (0,196), Isolation Forest quedó cerca del azar (0,041 frente a 0,030) y el puntaje z modificado alcanzó una exhaustividad de 0,813 con una precisión de 0,059, porque marcó el 41~\% de la muestra. Al excluir las facturas que marcó Isolation Forest, el ingreso registrado bajó un 23,0~\%, mientras que con LOF bajó un 2,3~\%. El flujo se acompaña de un tablero en Streamlit para explorar la calidad, las alertas y la sensibilidad de los indicadores. Los resultados indican que la elección del detector modifica de manera considerable la lectura de los indicadores y que una alerta estadística debe tratarse como un indicio que requiere revisión y no como un error confirmado.\par}
+
+\vspace{0.6\baselineskip}
+{\footnotesize\bfseries\noindent\textit{Palabras clave:} inteligencia de negocios, calidad de datos, detección de anomalías, Isolation Forest, Local Outlier Factor, indicadores de desempeño, pequeñas y medianas empresas.\par}
+\vspace{0.4\baselineskip}
+
+\section{Introducción}
+
+Las pequeñas y medianas empresas (PYMES) generan a diario registros de ventas, devoluciones y ajustes contables, pero suelen adoptar herramientas de análisis de datos más tarde y en menor proporción que las grandes empresas \cite{oecd2019}. La inteligencia de negocios y analítica (BI\&A) busca convertir esos registros en información útil para decidir \cite{chen2012bia}. Sin embargo, una revisión sistemática sobre BI\&A en PYMES encontró que la investigación en este segmento es escasa y que estas empresas enfrentan limitaciones de presupuesto, personal y conocimiento técnico \cite{llave2017}. En la misma línea, un estudio con PYMES de Alta Silesia (Polonia) identificó factores organizacionales, de proceso y tecnológicos que condicionan el éxito de un sistema de BI \cite{olszak2012}.
+
+La calidad de los datos se entiende como la capacidad de los datos para servir al uso que les da quien los consume \cite{wang1996}. Wang y Strong propusieron dimensiones como exactitud, completitud y oportunidad, y trabajos posteriores mostraron cómo medirlas con razones simples o promedios ponderados \cite{pipino2002}. Batini et al. compararon trece metodologías para evaluar y mejorar la calidad de datos, organizadas en fases de reconstrucción del estado, medición y mejora \cite{batini2009}. Aplicarlas completas exige un esfuerzo que puede resultar alto para una PYME. En ese contexto, un registro mal digitado, una cancelación o un ajuste manual de valor elevado pueden alterar un indicador como el ingreso mensual sin ser detectados.
+
+Un problema relacionado es decidir qué registros merecen revisión. La detección de anomalías busca patrones que no se ajustan al comportamiento esperado \cite{chandola2009}. En el área comercial y financiera se ha usado sobre todo para el fraude, donde las etiquetas suelen ser escasas y los métodos no supervisados son una opción práctica \cite{bolton2002,ahmed2016}. Este trabajo aborda un problema más acotado: determinar, en una base transaccional sin etiquetas, qué facturas señala cada método y qué peso tienen esas facturas en los indicadores de gestión.
+
+En cuanto a soluciones similares, existen tres grupos. El primero corresponde a las herramientas de perfilado y verificación de datos. Abedjan et al. revisaron las tareas de perfilado, desde estadísticas por columna hasta dependencias entre columnas \cite{abedjan2015}, y Schelter et al. describieron Deequ, un sistema de Amazon que expresa reglas de calidad como pruebas unitarias sobre Spark \cite{schelter2018}. Estas herramientas verifican reglas que alguien define de antemano, pero no buscan registros atípicos ni miden su efecto en los indicadores.
+
+El segundo grupo corresponde a las funciones de detección integradas en plataformas de BI. Power BI marca anomalías en gráficos de líneas de series de tiempo y explica qué dimensiones se asocian con cada punto \cite{msft2026}. Su algoritmo se basa en el servicio de detección de Microsoft, que combina residuo espectral y redes convolucionales (SR-CNN) \cite{ren2019}. Esta función trabaja sobre series agregadas en el tiempo y no sobre facturas individuales, por lo que no identifica qué transacciones explican un cambio en el indicador.
+
+El tercer grupo corresponde a los algoritmos generales de detección de anomalías. Isolation Forest aísla observaciones con particiones aleatorias y asume que las anomalías son pocas y diferentes, por lo que quedan aisladas con menos cortes \cite{liu2008,liu2012}. LOF compara la densidad local de cada punto con la de sus vecinos \cite{breunig2000}. Goldstein y Uchida compararon 19 algoritmos no supervisados en 10 conjuntos de datos y encontraron que el desempeño depende del tipo de anomalía, local o global \cite{goldstein2016}. Campos et al. mostraron que los resultados de estos métodos varían de forma considerable según el conjunto de datos, los parámetros y la medida de evaluación \cite{campos2016}. Los métodos de aprendizaje profundo se han extendido en los últimos años, aunque siguen limitados por la falta de etiquetas confiables \cite{pang2021}, una condición que también se presenta en este estudio.
+
+La Tabla~\ref{tab:comparativo} resume estas alternativas. A partir de ella, el aporte de este trabajo es de carácter aplicado: reúne perfilado de calidad, tres detectores a nivel de factura, un análisis de sensibilidad de indicadores y un tablero de exploración en un mismo flujo reproducible, y reporta los resultados obtenidos sin ajustes posteriores, incluidos aquellos desfavorables para los métodos evaluados. No se afirma novedad metodológica en los algoritmos, que son conocidos.
+
+\begin{table}[!t]
+\caption{Comparación con soluciones similares}
+\label{tab:comparativo}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Solución & Qué hace & Limitación frente a este problema \\
+\midrule
+Perfilado y Deequ \cite{abedjan2015,schelter2018} & Calcula estadísticas y verifica reglas de calidad definidas por el usuario & No señala registros atípicos ni mide su peso en los indicadores \\
+Anomalías en Power BI \cite{msft2026,ren2019} & Marca puntos atípicos en series de tiempo y sugiere explicaciones & Opera sobre series agregadas, no sobre facturas \\
+Detección de fraude \cite{bolton2002,ahmed2016} & Clasifica transacciones sospechosas & Suele requerir etiquetas o reglas del dominio financiero \\
+Estudios comparativos \cite{goldstein2016,campos2016} & Evalúan algoritmos en conjuntos de referencia & No conectan las alertas con indicadores de negocio \\
+Este trabajo & Perfilado, tres detectores por factura, sensibilidad de indicadores y tablero & Un solo conjunto de datos, etiquetas sintéticas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Metodología}
+
+\subsection{Conjunto de datos}
+Se usó Online Retail II, publicado en el repositorio de la UCI \cite{uci2012}. Contiene 1.067.371 líneas de transacción de una tienda en línea registrada en el Reino Unido entre el 1 de diciembre de 2009 y el 9 de diciembre de 2011. La empresa vende artículos de regalo y muchos de sus clientes son mayoristas. Una versión anterior del conjunto, de la misma empresa, fue usada por Chen et al. para segmentar clientes con el modelo RFM \cite{chen2012rfm}. Las facturas cuyo número empieza por la letra C son cancelaciones. Este conjunto no representa a las PYMES colombianas, por lo que los resultados deben interpretarse como un caso de estudio.
+
+\subsection{Perfilado de calidad}
+Primero se calcularon, por columna, los valores faltantes, los valores únicos y el tipo de dato. Luego se contaron duplicados exactos, cantidades negativas o nulas, precios negativos, fechas inválidas y líneas de cancelación. Con estos conteos se obtuvo un índice de calidad observada entre 0 y 100, que pondera completitud (40~\%), unicidad (30~\%) y validez por reglas (30~\%), siguiendo la idea de medidas simples y ponderadas de Pipino et al. \cite{pipino2002}. Ningún registro se eliminó en esta etapa, porque las cantidades negativas y las cancelaciones tienen significado comercial.
+
+\subsection{Variables por factura}
+Las líneas se agruparon por número de factura para obtener 53.628 registros. El modelo base usa nueve variables: número de líneas, cantidad total, cantidad media, precio unitario medio, mínimo y máximo, ingreso total, ingreso absoluto y proporción de líneas de cancelación. Además, se identificaron códigos de producto especiales, como portes (POST, DOT), ajustes manuales (M), descuentos (D), cargos bancarios y comisiones, y se construyó una versión enriquecida con la proporción de cada tipo de código dentro de la factura. Con esa información, cada factura se clasificó como solo productos, mixta o solo códigos especiales.
+
+\subsection{Detectores}
+Se compararon tres métodos. Isolation Forest \cite{liu2008} se configuró con 300 árboles y una contaminación del 3~\%. LOF \cite{breunig2000} usó 20 vecinos y la misma contaminación. En ambos casos, los datos faltantes se imputaron con la mediana y las variables se escalaron con la mediana y el rango intercuartílico. Como línea base estadística se usó el puntaje z modificado:
+\begin{equation}
+M_{ij} = \frac{0{,}6745\,\lvert x_{ij} - \tilde{x}_j \rvert}{\mathrm{MAD}_j},
+\end{equation}
+donde $x_{ij}$ es el valor de la variable $j$ en la factura $i$, $\tilde{x}_j$ es la mediana de esa variable y $\mathrm{MAD}_j$ es su desviación absoluta mediana. Leys et al. recomiendan este tipo de medida en lugar de la desviación estándar porque la mediana es menos sensible a los valores extremos \cite{leys2013}. Una factura se marcó cuando al menos una de sus variables superó un umbral de 3,5. Los métodos se implementaron con scikit-learn \cite{pedregosa2011}.
+
+\subsection{Evaluación con anomalías sintéticas}
+Como el conjunto no trae etiquetas de error, se construyó una referencia controlada. Se tomó una muestra aleatoria de 30.000 facturas (semilla 42) y se alteró el 3~\% de ellas, es decir, 900 facturas. En cada una se eligió al azar una variable entre cantidad total, precio unitario medio, ingreso total, número de líneas e ingreso absoluto, y se multiplicó por 8, $-6$ o 10. Los tres detectores se aplicaron a la muestra alterada con las nueve variables del modelo base, y se calcularon precisión, exhaustividad y F1 frente a las etiquetas inyectadas. Como los tres métodos son no supervisados, cada uno se ajusta y marca facturas sobre el mismo conjunto, sin división en entrenamiento y prueba. Las etiquetas sintéticas no intervienen en el ajuste y solo se usan para calcular las métricas. Como referencia se usó el valor esperado de un clasificador que marca 900 facturas al azar, cuyo F1 es 0,030.
+
+\subsection{Sensibilidad de indicadores}
+Sobre la misma muestra, sin alterar, se calcularon siete indicadores: número de líneas, facturas, clientes, ingreso registrado, cantidad total, precio unitario medio y líneas de cancelación. Luego se recalcularon excluyendo las facturas marcadas por cada detector. El cambio relativo se expresa como
+\begin{equation}
+\Delta_k = \frac{K_k^{\mathrm{todo}} - K_k^{\mathrm{sin\,marcadas}}}{\lvert K_k^{\mathrm{todo}} \rvert} \times 100,
+\end{equation}
+donde $K_k$ es el valor del indicador $k$. Este cálculo mide el peso de las facturas marcadas en cada indicador y no constituye evidencia de que esas facturas sean errores.
+
+\subsection{Arquitectura del prototipo}
+La Fig.~\ref{fig:arquitectura} presenta el flujo completo. El código está en Python y se divide en dos capas. La primera es el motor de análisis, en la carpeta \texttt{src}. El módulo \texttt{preprocessing} lee las dos hojas del Excel, estandariza las columnas y construye las variables por factura, y \texttt{reliability} calcula las dimensiones y el índice de calidad. El módulo \texttt{feature\_engineering} clasifica los códigos especiales y arma el modelo enriquecido, y \texttt{anomaly\_detection} contiene los tres detectores. Por último, \texttt{experimental} inyecta las alteraciones y calcula las métricas, y \texttt{kpi\_calculation} calcula los indicadores y los escenarios de exclusión. La segunda capa es el tablero, que solo llama a esos módulos y no repite su lógica.
+
+Los experimentos se ejecutaron en Google Colab con Python 3.13, pandas y scikit-learn \cite{pedregosa2011}, en seis cuadernos que siguen el orden del flujo. Para comprobar la reproducibilidad, el repositorio incluye un script que repite el cálculo desde el Excel original con los mismos parámetros y semillas, y compara 36 cifras del artículo (conteos de calidad, facturas marcadas, F1, verdaderos positivos y cambios de los indicadores). Con pandas 3.1 y scikit-learn 1.9 las 36 cifras coincidieron con las reportadas aquí.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_arquitectura.pdf}
+\caption{Arquitectura del prototipo: motor de análisis y capa de visualización.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Tablero de exploración}
+El tablero se construyó con Streamlit y Plotly. Su objetivo es que una persona sin conocimientos de programación pueda revisar los resultados y entender de dónde salen. Tiene una página para cargar datos y ocho páginas de análisis: resumen ejecutivo, calidad de los datos, análisis exploratorio, detección de anomalías, evaluación de modelos, sensibilidad de indicadores, explorador de facturas y descargas. La Fig.~\ref{fig:tablero} muestra cuatro de ellas, capturadas del tablero en ejecución con los datos de Online Retail II.
+
+El tablero carga el archivo de la UCI o un Excel con la misma estructura. Antes de procesarlo revisa que estén las columnas esperadas en cada hoja y calcula su huella SHA-256, que se verifica de nuevo al terminar para confirmar que el archivo no cambió. Las líneas, las variables por factura y las marcas de los detectores se guardan en caché, de modo que la primera carga del archivo completo tarda menos de un minuto en el equipo de prueba y las siguientes son inmediatas.
+
+En la página de detección el usuario elige el algoritmo, el conjunto de variables (base o enriquecido) y sus parámetros: contaminación, número de vecinos, número de árboles o umbral del puntaje z modificado. El resultado incluye el número y el porcentaje de facturas marcadas, la distribución de los puntajes, la tasa de alerta por tipo de factura, la coincidencia entre métodos y una tabla con búsqueda y filtros. El explorador de facturas muestra la ficha de cada factura, los métodos que la marcaron, su percentil en cada variable y sus líneas de origen.
+
+Se tomaron dos decisiones de diseño para no confundir al usuario. La primera es que los resultados oficiales de este artículo se muestran con una etiqueta propia y nunca se mezclan con las ejecuciones que el usuario lanza desde la interfaz, que quedan solo en la sesión y se pueden descargar aparte. La segunda es que el tablero no elimina ni corrige registros: todas las páginas usan los términos facturas marcadas o alertas para revisión, y la página de sensibilidad aclara que la exclusión de facturas es un escenario hipotético. La página de descargas exporta en CSV o Excel las variables por factura, las facturas marcadas por cada método, el reporte de calidad y las tablas oficiales.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_tablero.png}
+\caption{Capturas del tablero en ejecución con Online Retail II: (a) resumen ejecutivo, (b) detección de anomalías con la configuración del artículo, (c) evaluación de modelos con los resultados oficiales y (d) sensibilidad de los indicadores de negocio.}
+\label{fig:tablero}
+\end{figure*}
+
+\section{Resultados}
+
+\subsection{Calidad del conjunto}
+La Tabla~\ref{tab:calidad} resume el perfilado. El campo con más faltantes es el identificador de cliente, ausente en el 22,8~\% de las líneas. Hay 12.133 líneas duplicadas exactas y 8.292 facturas de cancelación (15,5~\% de las facturas). El índice de calidad observada fue de 98,7 sobre 100. La Fig.~\ref{fig:calidad} muestra las tres dimensiones y el aporte de cada una al índice: la completitud es la que más puntos resta, por los clientes sin identificar.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_calidad.pdf}
+\caption{Dimensiones de calidad de Online Retail II y su aporte al índice de calidad observada (pesos de 40~\%, 30~\% y 30~\%).}
+\label{fig:calidad}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Perfil de calidad de Online Retail II}
+\label{tab:calidad}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Indicador & Valor \\
+\midrule
+Líneas de transacción & 1.067.371 \\
+Facturas & 53.628 \\
+Facturas de cancelación & 8.292 (15,5~\%) \\
+Líneas sin identificador de cliente & 243.007 (22,8~\%) \\
+Líneas duplicadas exactas & 12.133 (1,1~\%) \\
+Líneas con cantidad negativa & 22.950 (2,2~\%) \\
+Completitud / unicidad / validez & 0,977 / 0,989 / 0,999 \\
+Índice de calidad observada & 98,7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detección sobre el conjunto completo}
+Con una contaminación del 3~\%, Isolation Forest marcó 1.609 facturas y LOF marcó 1.607. El puntaje z modificado, que no usa ese parámetro, marcó 21.359 facturas (39,8~\%). Entre las facturas marcadas por Isolation Forest, el 33,0~\% fueron cancelaciones, frente al 15,5~\% en todo el conjunto. Los modelos base y enriquecido coincidieron en 932 facturas (57,9~\%). La Fig.~\ref{fig:marcadas}(a) compara el número de facturas que marcó cada método.
+
+La Tabla~\ref{tab:composicion} muestra la tasa de alerta según la composición de la factura. En el modelo base, las facturas con solo códigos especiales se marcaron en el 46,1~\% de los casos. En el modelo enriquecido esa tasa subió al 92,2~\%, mientras que en las facturas con solo productos bajó al 0,2~\%, como se ve en la Fig.~\ref{fig:marcadas}(b).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_facturas_marcadas.pdf}
+\caption{Facturas marcadas sobre el conjunto completo: (a) número de facturas que marca cada método (Isolation Forest con 9 variables, LOF y z modificado con 14 variables) y (b) tasa de alerta de Isolation Forest según la composición de la factura, en los modelos base y enriquecido.}
+\label{fig:marcadas}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Tasa de alerta de Isolation Forest por composición de la factura}
+\label{tab:composicion}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Tipo de factura & Facturas & Base (\%) & Enriquecido (\%) \\
+\midrule
+Solo productos & 48.203 & 1,1 & 0,2 \\
+Mixta & 3.994 & 10,3 & 4,3 \\
+Solo códigos especiales & 1.431 & 46,1 & 92,2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluación con anomalías sintéticas}
+La Tabla~\ref{tab:sintetica} y la Fig.~\ref{fig:metricas} presentan las métricas. LOF obtuvo el mayor F1 (0,196) y detectó 176 de las 900 facturas alteradas. Isolation Forest detectó 37, con un F1 de 0,041, apenas por encima del azar. El puntaje z modificado encontró 732 facturas alteradas, pero marcó 12.315 en total, por lo que su precisión fue de 0,059. En Isolation Forest y LOF la precisión y la exhaustividad son iguales porque ambos marcan exactamente 900 facturas, el mismo número de facturas alteradas.
+
+\begin{table}[!t]
+\caption{Desempeño frente a 900 facturas alteradas (muestra de 30.000)}
+\label{tab:sintetica}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Método & Prec. & Exh. & F1 & VP & FP \\
+\midrule
+Isolation Forest & 0,041 & 0,041 & 0,041 & 37 & 863 \\
+LOF & 0,196 & 0,196 & 0,196 & 176 & 724 \\
+Z modificado (MAD) & 0,059 & 0,813 & 0,111 & 732 & 11.583 \\
+Azar (valor esperado) & 0,030 & 0,030 & 0,030 & 27 & 873 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_metricas_sinteticas.pdf}
+\caption{Precisión, exhaustividad y F1 de cada detector. La línea discontinua marca el F1 esperado al azar.}
+\label{fig:metricas}
+\end{figure}
+
+\subsection{Sensibilidad de los indicadores}
+La Tabla~\ref{tab:kpi} muestra el cambio porcentual de cada indicador al excluir las facturas marcadas. Las 900 facturas que marcó Isolation Forest (3~\% de la muestra) concentran el 23,0~\% del ingreso registrado y el 25,8~\% de la cantidad vendida. Las 900 de LOF concentran el 2,3~\% del ingreso. Al excluir las facturas del puntaje z modificado, el ingreso cae un 62,1~\%. La Fig.~\ref{fig:kpi} muestra los siete indicadores juntos: con el mismo número de alertas, Isolation Forest y LOF producen cambios de magnitud muy distinta en casi todos los indicadores, salvo en el número de facturas, que baja un 3~\% en ambos por construcción.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sensibilidad_kpi.pdf}
+\caption{Cambio porcentual de cada indicador al excluir las facturas marcadas por cada método en la muestra de 30.000 facturas.}
+\label{fig:kpi}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Cambio de los indicadores al excluir las facturas marcadas (\%)}
+\label{tab:kpi}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Indicador & IF & LOF & Z mod. \\
+\midrule
+Ingreso registrado & 23,0 & 2,3 & 62,1 \\
+Cantidad total & 25,8 & 7,7 & 63,1 \\
+Precio unitario medio & 31,3 & 2,3 & 34,7 \\
+Líneas de transacción & 14,2 & 1,0 & 55,2 \\
+Líneas de cancelación & 5,2 & 9,5 & 42,0 \\
+Facturas & 3,0 & 3,0 & 39,7 \\
+Clientes & 0,7 & 0,4 & 15,7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discusión}
+
+El hallazgo principal es que Isolation Forest, método central del planteamiento inicial, apenas distinguió las alteraciones sintéticas. Una posible explicación es que el conjunto ya tiene muchas facturas reales muy extremas, como ajustes manuales de más de 10.000 libras o pedidos de más de 70.000 unidades. Con una contaminación fija del 3~\%, el modelo usa casi todas sus alertas en esas facturas reales, y una factura común multiplicada por 8 o por 10 puede seguir dentro del rango de la distribución. Esta interpretación coincide con la Tabla~\ref{tab:kpi}: las facturas que marca Isolation Forest son grandes y pesan mucho en el ingreso. En consecuencia, el bajo F1 refleja el comportamiento del método en estos datos, donde compite con anomalías naturales no etiquetadas, y no permite generalizar su desempeño a otros contextos. Campos et al. ya habían advertido que el desempeño de estos métodos depende mucho del conjunto de datos \cite{campos2016}.
+
+LOF obtuvo el mejor F1 porque compara cada factura con sus vecinas y no con todo el conjunto. Una factura pequeña alterada queda lejos de las facturas parecidas a ella, aunque no sea extrema en términos globales. Esto concuerda con la diferencia entre anomalías locales y globales que reportaron Goldstein y Uchida \cite{goldstein2016}. Aun así, un F1 de 0,196 indica que cuatro de cada cinco alertas de LOF no corresponden a alteraciones, por lo que el método no es adecuado para la corrección automática de datos.
+
+El puntaje z modificado mostró el problema contrario. Al marcar una factura cuando cualquiera de sus 14 variables supera el umbral, se acumulan alertas, y en variables con colas largas una proporción alta de facturas de gran tamaño supera el umbral. El umbral de 3,5 es incluso más exigente que los valores de 2,5 a 3 que sugieren Leys et al. \cite{leys2013}, de modo que el exceso de alertas se debe a la regla de combinación y no al umbral. Una regla que exija varias variables extremas, o que use la suma de los puntajes, reduciría las alertas.
+
+El modelo enriquecido muestra un riesgo de diseño. Al incluir como variables la proporción de códigos especiales, el detector marcó el 92,2~\% de las facturas que solo contienen esos códigos. El modelo reproduce así una categoría ya conocida por regla, y su resultado corresponde a una clasificación más que a un hallazgo.
+
+Para una PYME, el análisis de sensibilidad es el resultado con mayor aplicación práctica. Si un gerente excluyera las alertas de Isolation Forest, vería un ingreso 23~\% menor. Si usara las de LOF, el cambio sería del 2,3~\%. La elección del detector, por tanto, condiciona la lectura del negocio. Por esta razón, las alertas deben someterse a revisión humana con el contexto del código de producto y del tipo de factura, en lugar de eliminarse de forma automática.
+
+El tablero traslada este análisis a una herramienta de consulta. Su valor está en que el usuario puede ver, para una misma factura, qué métodos la marcan, cuánto pesa en los indicadores y cuáles son sus líneas de origen, y decidir con ese contexto. No reemplaza la revisión humana ni toma decisiones sobre los registros.
+
+Este estudio tiene varias limitaciones. Usa un solo conjunto de datos, de un minorista británico, que no representa a las PYMES colombianas. Las alteraciones sintéticas siguen un patrón simple (multiplicar una variable) que puede no parecerse a los errores reales. La contaminación se fijó en 3~\% sin un análisis de sensibilidad de ese parámetro, y la evaluación usó una sola semilla. Además, la evaluación sintética usó nueve variables, mientras que LOF y el puntaje z modificado sobre el conjunto completo usaron 14, así que las Tablas~\ref{tab:composicion} y \ref{tab:sintetica} no comparan exactamente las mismas configuraciones. Por último, el tablero es un prototipo de exploración: no se evaluó con usuarios de PYMES ni se probó como sistema de producción.
+
+\section{Conclusiones}
+
+Este trabajo integró perfilado de calidad, detección de facturas atípicas y análisis de sensibilidad de indicadores sobre Online Retail II. El índice de calidad observada fue alto (98,7) y, aun así, un 3~\% de las facturas concentró hasta el 23~\% del ingreso. En la evaluación con alteraciones sintéticas, LOF tuvo el mejor F1 (0,196), Isolation Forest quedó cerca del azar (0,041) y el puntaje z modificado marcó el 41~\% de la muestra.
+
+Los resultados indican que, en datos transaccionales con muchas anomalías naturales, ningún detector probado es suficiente para limpiar datos sin revisión humana. Su utilidad está en priorizar las facturas que requieren revisión y en cuantificar la dependencia de un indicador respecto a un número reducido de transacciones. El tablero desarrollado permite hacer esa revisión de forma interactiva, manteniendo separados los resultados oficiales y las ejecuciones nuevas.
+
+Como trabajo futuro se propone evaluar varias tasas de contaminación y semillas, usar las mismas variables en todos los experimentos, diseñar alteraciones más parecidas a errores reales de digitación, probar el flujo con datos de una PYME colombiana y evaluar el tablero con usuarios de este tipo de empresas.
+
+\begin{thebibliography}{24}
+
+\bibitem{oecd2019}
+OECD, \emph{OECD SME and Entrepreneurship Outlook 2019}. Paris, France: OECD Publishing, 2019, doi: 10.1787/34907e9c-en.
+
+\bibitem{chen2012bia}
+H. Chen, R. H. L. Chiang, and V. C. Storey, ``Business intelligence and analytics: From big data to big impact,'' \emph{MIS Quarterly}, vol. 36, no. 4, pp. 1165-1188, 2012, doi: 10.2307/41703503.
+
+\bibitem{llave2017}
+M. R. Llave, ``Business intelligence and analytics in small and medium-sized enterprises: A systematic literature review,'' \emph{Procedia Computer Science}, vol. 121, pp. 194-205, 2017, doi: 10.1016/j.procs.2017.11.027.
+
+\bibitem{olszak2012}
+C. M. Olszak and E. Ziemba, ``Critical success factors for implementing business intelligence systems in small and medium enterprises on the example of Upper Silesia, Poland,'' \emph{Interdisciplinary Journal of Information, Knowledge, and Management}, vol. 7, pp. 129-150, 2012, doi: 10.28945/1584.
+
+\bibitem{wang1996}
+R. Y. Wang and D. M. Strong, ``Beyond accuracy: What data quality means to data consumers,'' \emph{Journal of Management Information Systems}, vol. 12, no. 4, pp. 5-33, 1996, doi: 10.1080/07421222.1996.11518099.
+
+\bibitem{pipino2002}
+L. L. Pipino, Y. W. Lee, and R. Y. Wang, ``Data quality assessment,'' \emph{Communications of the ACM}, vol. 45, no. 4, pp. 211-218, 2002, doi: 10.1145/505248.506010.
+
+\bibitem{batini2009}
+C. Batini, C. Cappiello, C. Francalanci, and A. Maurino, ``Methodologies for data quality assessment and improvement,'' \emph{ACM Computing Surveys}, vol. 41, no. 3, pp. 1-52, 2009, doi: 10.1145/1541880.1541883.
+
+\bibitem{chandola2009}
+V. Chandola, A. Banerjee, and V. Kumar, ``Anomaly detection: A survey,'' \emph{ACM Computing Surveys}, vol. 41, no. 3, pp. 1-58, 2009, doi: 10.1145/1541880.1541882.
+
+\bibitem{bolton2002}
+R. J. Bolton and D. J. Hand, ``Statistical fraud detection: A review,'' \emph{Statistical Science}, vol. 17, no. 3, pp. 235-255, 2002, doi: 10.1214/ss/1042727940.
+
+\bibitem{ahmed2016}
+M. Ahmed, A. N. Mahmood, and M. R. Islam, ``A survey of anomaly detection techniques in financial domain,'' \emph{Future Generation Computer Systems}, vol. 55, pp. 278-288, 2016, doi: 10.1016/j.future.2015.01.001.
+
+\bibitem{abedjan2015}
+Z. Abedjan, L. Golab, and F. Naumann, ``Profiling relational data: A survey,'' \emph{The VLDB Journal}, vol. 24, no. 4, pp. 557-581, 2015, doi: 10.1007/s00778-015-0389-y.
+
+\bibitem{schelter2018}
+S. Schelter, D. Lange, P. Schmidt, M. Celikel, F. Biessmann, and A. Grafberger, ``Automating large-scale data quality verification,'' \emph{Proceedings of the VLDB Endowment}, vol. 11, no. 12, pp. 1781-1794, 2018, doi: 10.14778/3229863.3229867.
+
+\bibitem{msft2026}
+Microsoft, ``Anomaly detection tutorial for Power BI,'' Microsoft Learn, updated Jul. 23, 2026. [Online]. Available: \url{https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-anomaly-detection}
+
+\bibitem{ren2019}
+H. Ren \emph{et al.}, ``Time-series anomaly detection service at Microsoft,'' in \emph{Proc. 25th ACM SIGKDD Int. Conf. Knowledge Discovery \& Data Mining}, 2019, pp. 3009-3017, doi: 10.1145/3292500.3330680.
+
+\bibitem{liu2008}
+F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation forest,'' in \emph{Proc. 8th IEEE Int. Conf. Data Mining (ICDM)}, 2008, pp. 413-422, doi: 10.1109/ICDM.2008.17.
+
+\bibitem{liu2012}
+F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation-based anomaly detection,'' \emph{ACM Transactions on Knowledge Discovery from Data}, vol. 6, no. 1, pp. 1-39, 2012, doi: 10.1145/2133360.2133363.
+
+\bibitem{breunig2000}
+M. M. Breunig, H.-P. Kriegel, R. T. Ng, and J. Sander, ``LOF: Identifying density-based local outliers,'' in \emph{Proc. 2000 ACM SIGMOD Int. Conf. Management of Data}, 2000, pp. 93-104, doi: 10.1145/342009.335388.
+
+\bibitem{goldstein2016}
+M. Goldstein and S. Uchida, ``A comparative evaluation of unsupervised anomaly detection algorithms for multivariate data,'' \emph{PLOS ONE}, vol. 11, no. 4, Art. no. e0152173, 2016, doi: 10.1371/journal.pone.0152173.
+
+\bibitem{campos2016}
+G. O. Campos \emph{et al.}, ``On the evaluation of unsupervised outlier detection: Measures, datasets, and an empirical study,'' \emph{Data Mining and Knowledge Discovery}, vol. 30, no. 4, pp. 891-927, 2016, doi: 10.1007/s10618-015-0444-8.
+
+\bibitem{pang2021}
+G. Pang, C. Shen, L. Cao, and A. van den Hengel, ``Deep learning for anomaly detection: A review,'' \emph{ACM Computing Surveys}, vol. 54, no. 2, pp. 1-38, 2021, doi: 10.1145/3439950.
+
+\bibitem{uci2012}
+D. Chen, ``Online Retail II,'' UCI Machine Learning Repository, 2012, doi: 10.24432/C5CG6D.
+
+\bibitem{chen2012rfm}
+D. Chen, S. L. Sain, and K. Guo, ``Data mining for the online retail industry: A case study of RFM model-based customer segmentation using data mining,'' \emph{Journal of Database Marketing \& Customer Strategy Management}, vol. 19, no. 3, pp. 197-208, 2012, doi: 10.1057/dbm.2012.17.
+
+\bibitem{leys2013}
+C. Leys, C. Ley, O. Klein, P. Bernard, and L. Licata, ``Detecting outliers: Do not use standard deviation around the mean, use absolute deviation around the median,'' \emph{Journal of Experimental Social Psychology}, vol. 49, no. 4, pp. 764-766, 2013, doi: 10.1016/j.jesp.2013.03.013.
+
+\bibitem{pedregosa2011}
+F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{Journal of Machine Learning Research}, vol. 12, pp. 2825-2830, 2011.
+
+\end{thebibliography}
+
+\end{document}

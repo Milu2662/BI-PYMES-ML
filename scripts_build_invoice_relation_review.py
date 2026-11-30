@@ -5,7 +5,7 @@ import pandas as pd
 from src.invoice_relation_assessment import build_relation_review_table
 
 ROOT = Path(__file__).resolve().parent
-METRICS = ROOT / "results/metrics"
+METRICS = Path(__import__("os").environ.get("BI_PYMES_ML_METRICS", ROOT / "results/metrics"))
 
 
 def main():

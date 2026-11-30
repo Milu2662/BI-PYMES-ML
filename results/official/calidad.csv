@@ -1,0 +1,15 @@
+indicador,valor
+lines,1067371.0
+invoices,53628.0
+cancellation_invoices,8292.0
+cancellation_invoice_pct,15.5
+missing_customer_lines,243007.0
+missing_customer_pct,22.8
+exact_duplicates,12133.0
+exact_duplicates_pct,1.1
+negative_quantity_lines,22950.0
+negative_quantity_pct,2.2
+completeness,0.977
+uniqueness,0.989
+validity,0.999
+quality_index,98.7

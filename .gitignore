@@ -17,3 +17,15 @@ results/metrics/*
 !results/metrics/.gitkeep
 *.joblib
 *.pkl
+
+# Salidas generadas por el tablero, la reproducción y las pruebas aisladas
+data/synthetic/*
+results/reproduction/*
+results/synthetic_test/
+results/interactive/
+# Archivos auxiliares de LaTeX
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/figures/tikz/*.aux
+paper/figures/tikz/*.log

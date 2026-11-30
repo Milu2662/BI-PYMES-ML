@@ -1,38 +1,346 @@
 \documentclass[conference]{IEEEtran}
 \usepackage[utf8]{inputenc}
-\usepackage{cite,amsmath,amssymb,graphicx,booktabs,url}
-\title{Design and Implementation of a Machine Learning-Based Business Intelligence Model for Anomaly Detection and Business KPI Reliability Assessment}
-\author{\IEEEauthorblockN{Author Name}\IEEEauthorblockA{Institution\\City, Country\\email@example.com}}
-\begin{document}\maketitle
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\def\UrlBreaks{\do\/\do-\do.}
+\graphicspath{{figures/en/}}
+
+\pdfinfo{/Author (Johan Sebastian Gutierrez Perez; Luisa Fernanda Velasco Lopez)}
+\begin{document}
+
+\title{Unsupervised Detection of Atypical Invoices and Sensitivity of Business Indicators: A Study with Online Retail Data}
+
+\author{\IEEEauthorblockN{Johan Sebastián Gutiérrez Pérez}
+\IEEEauthorblockA{Student ID 20211020098\\
+Universidad Distrital Francisco José de Caldas\\
+Bogotá, Colombia}
+\and
+\IEEEauthorblockN{Luisa Fernanda Velasco López}
+\IEEEauthorblockA{Student ID 20212020106\\
+Universidad Distrital Francisco José de Caldas\\
+Bogotá, Colombia}}
+
+\maketitle
+
 \begin{abstract}
-This paper presents a Business Intelligence prototype integrating data profiling, unsupervised anomaly detection, and KPI sensitivity analysis for transactional retail data. Isolation Forest and Local Outlier Factor are compared with a robust statistical baseline. Controlled synthetic perturbations provide labels for evaluating detection performance, while a separate sensitivity analysis quantifies the potential effect of flagged invoices on selected business indicators. The study uses Online Retail II from the UCI Machine Learning Repository. Numerical results must be inserted only after executing and validating the experiments.
+This paper presents a business intelligence workflow that profiles the quality of a transactional dataset, flags atypical invoices with unsupervised methods, and measures how much business indicators change when those invoices are excluded. We compare Isolation Forest, Local Outlier Factor (LOF), and a modified z-score based on the median absolute deviation (MAD) on the 53,628 invoices of the Online Retail II dataset. To obtain a measurable reference, synthetic alterations were injected into 3\% of a sample of 30,000 invoices. LOF achieved the best F1 score (0.196), Isolation Forest stayed close to chance (0.041 versus 0.030), and the modified z-score reached a recall of 0.813 with a precision of 0.059 because it flagged 41\% of the sample. Excluding the invoices flagged by Isolation Forest reduced recorded revenue by 23.0\%, while excluding those flagged by LOF reduced it by 2.3\%. The workflow comes with a Streamlit dashboard to explore data quality, alerts, and indicator sensitivity. The results show that the choice of detector changes the reading of the indicators considerably and that a statistical alert should be treated as a sign that needs review, not as a confirmed error.
 \end{abstract}
+
 \begin{IEEEkeywords}
-Business Intelligence, anomaly detection, machine learning, data quality, SMEs, KPI, Isolation Forest, Local Outlier Factor.
+business intelligence, data quality, anomaly detection, Isolation Forest, Local Outlier Factor, key performance indicators, small and medium-sized enterprises.
 \end{IEEEkeywords}
+
 \section{Introduction}
-Small and medium-sized enterprises may use transactional data to monitor sales and operational performance. Unusual records and data quality issues can affect the interpretation of business indicators. This study investigates a reproducible BI workflow that flags unusual invoice-level patterns and measures KPI sensitivity to those flags.
-\section{Related Work}
-Complete this section through a documented search of IEEE Xplore, Scopus, Web of Science, ScienceDirect, SpringerLink, ACM Digital Library, and Google Scholar. Compare SME BI, data quality assessment, unsupervised anomaly detection, and KPI reliability. Do not claim novelty solely from combining known algorithms.
-\section{Proposed Model}
-The prototype includes data ingestion, data profiling, invoice-level feature engineering, anomaly detection, KPI calculation and sensitivity analysis, and dashboard visualization. Statistical atypicality is a review signal, not proof of erroneous data.
-\section{Dataset and Methodology}
-The study uses Online Retail II, UCI Machine Learning Repository, DOI: 10.24432/C5CG6D. It represents transactions from a UK online retailer and is not a representative sample of Colombian SMEs. Negative quantities and cancellation records are retained as potentially meaningful business signals.
-\subsection{Anomaly Detection}
-Isolation Forest and Local Outlier Factor are compared with a robust median/MAD statistical baseline. Contamination is an algorithm parameter and must be examined through sensitivity analysis.
-\subsection{Controlled Perturbation}
-Synthetic perturbations are injected into a copy of invoice-level features. Their labels support precision, recall, and F1 calculation. Report the injection mechanism, affected features, proportion, random seed, and limitations.
-\subsection{KPI Sensitivity}
-Calculate KPIs on all records and compare with a scenario excluding invoices flagged by the detector. This measures sensitivity; it does not prove flagged invoices are incorrect.
-\section{Experimental Setup}
-Report sample size, sampling strategy, software versions, runtime, parameters, random seed, and any train/evaluation separation. Avoid data leakage.
-\section{Results and Discussion}
-\textbf{Complete only after executing experiments.} Insert actual tables and figures. Do not fabricate numerical findings. Discuss false positives, false negatives, synthetic-label limitations, and natural anomalies without ground truth.
-\section{Threats to Validity}
-Discuss dataset representativeness, synthetic anomaly realism, parameter sensitivity, lack of labels for naturally occurring anomalies, and the difference between statistical atypicality and data error.
-\section{Conclusion}
-Complete after results are available. Do not generalize from one UK retail dataset to all SMEs.
-\begin{thebibliography}{00}
-\bibitem{chen2012} D. Chen, ``Online Retail II,'' UCI Machine Learning Repository, 2012, doi: 10.24432/C5CG6D.
+
+Small and medium-sized enterprises (SMEs) produce sales, return, and accounting adjustment records every day, but they tend to adopt data analysis tools later and to a lesser extent than large companies \cite{oecd2019}. Business intelligence and analytics (BI\&A) seeks to turn those records into information that supports decisions \cite{chen2012bia}. However, a systematic review of BI\&A in SMEs found that research on this segment is scarce and that these companies face budget, staff, and technical knowledge constraints \cite{llave2017}. Along the same line, a study of SMEs in Upper Silesia (Poland) identified organizational, process, and technological factors that determine the success of a BI system \cite{olszak2012}.
+
+Data quality is understood as the ability of data to serve the use that its consumers give it \cite{wang1996}. Wang and Strong proposed dimensions such as accuracy, completeness, and timeliness, and later work showed how to measure them with simple ratios or weighted averages \cite{pipino2002}. Batini et al. compared thirteen methodologies for assessing and improving data quality, organized into phases of state reconstruction, measurement, and improvement \cite{batini2009}. Applying them in full requires an effort that can be high for an SME. In this setting, a mistyped record, a cancellation, or a large manual adjustment can alter an indicator such as monthly revenue without being noticed.
+
+A related problem is deciding which records deserve review. Anomaly detection looks for patterns that do not match the expected behavior \cite{chandola2009}. In commerce and finance it has been used mainly for fraud, where labels are usually scarce and unsupervised methods are a practical option \cite{bolton2002,ahmed2016}. This work addresses a narrower problem: determining, in an unlabeled transactional database, which invoices each method flags and how much weight those invoices carry in management indicators.
+
+Existing solutions fall into three groups. The first is data profiling and verification tools. Abedjan et al. reviewed profiling tasks, from per-column statistics to dependencies between columns \cite{abedjan2015}, and Schelter et al. described Deequ, an Amazon system that expresses quality rules as unit tests on Spark \cite{schelter2018}. These tools check rules that someone defines in advance, but they do not search for atypical records or measure their effect on indicators.
+
+The second group is the detection features built into BI platforms. Power BI flags anomalies in time-series line charts and explains which dimensions are associated with each point \cite{msft2026}. Its algorithm is based on the Microsoft detection service, which combines spectral residual and convolutional networks (SR-CNN) \cite{ren2019}. This feature works on series aggregated over time and not on individual invoices, so it does not identify which transactions explain a change in an indicator.
+
+The third group is general-purpose anomaly detection algorithms. Isolation Forest isolates observations with random partitions and assumes that anomalies are few and different, so they are isolated with fewer splits \cite{liu2008,liu2012}. LOF compares the local density of each point with that of its neighbors \cite{breunig2000}. Goldstein and Uchida compared 19 unsupervised algorithms on 10 datasets and found that performance depends on the type of anomaly, local or global \cite{goldstein2016}. Campos et al. showed that the results of these methods vary considerably with the dataset, the parameters, and the evaluation measure \cite{campos2016}. Deep learning methods have spread in recent years, although they are still limited by the lack of reliable labels \cite{pang2021}, a condition that also applies to this study.
+
+Table~\ref{tab:comparativo} summarizes these alternatives. Based on it, the contribution of this work is applied: it brings together quality profiling, three invoice-level detectors, an indicator sensitivity analysis, and an exploration dashboard in a single reproducible workflow, and it reports the results as obtained, including those that are unfavorable to the evaluated methods. No methodological novelty is claimed for the algorithms, which are well known.
+
+\begin{table}[!t]
+\caption{Comparison with Similar Solutions}
+\label{tab:comparativo}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+Solution & What it does & Limitation for this problem \\
+\midrule
+Profiling and Deequ \cite{abedjan2015,schelter2018} & Computes statistics and checks user-defined quality rules & Does not point out atypical records or measure their weight in indicators \\
+Power BI anomalies \cite{msft2026,ren2019} & Flags atypical points in time series and suggests explanations & Works on aggregated series, not on invoices \\
+Fraud detection \cite{bolton2002,ahmed2016} & Classifies suspicious transactions & Usually requires labels or financial domain rules \\
+Comparative studies \cite{goldstein2016,campos2016} & Evaluate algorithms on benchmark datasets & Do not link alerts to business indicators \\
+This work & Profiling, three invoice-level detectors, indicator sensitivity, and dashboard & One dataset, synthetic labels \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+
+\subsection{Dataset}
+We used Online Retail II, published in the UCI repository \cite{uci2012}. It contains 1,067,371 transaction lines from an online store registered in the United Kingdom between December 1, 2009 and December 9, 2011. The company sells gift items, and many of its customers are wholesalers. An earlier version of the dataset, from the same company, was used by Chen et al. to segment customers with the RFM model \cite{chen2012rfm}. Invoices whose number starts with the letter C are cancellations. This dataset does not represent Colombian SMEs, so the results should be read as a case study.
+
+\subsection{Quality Profiling}
+First, missing values, unique values, and data type were computed for each column. Then we counted exact duplicates, negative or zero quantities, negative prices, invalid dates, and cancellation lines. With these counts we obtained an observed quality index between 0 and 100 that weights completeness (40\%), uniqueness (30\%), and rule-based validity (30\%), following the idea of simple and weighted measures by Pipino et al. \cite{pipino2002}. No record was removed at this stage, because negative quantities and cancellations have a business meaning.
+
+\subsection{Invoice-Level Features}
+Lines were grouped by invoice number to obtain 53,628 records. The base model uses nine features: number of lines, total quantity, mean quantity, mean, minimum, and maximum unit price, total revenue, absolute revenue, and share of cancellation lines. We also identified special product codes, such as postage (POST, DOT), manual adjustments (M), discounts (D), bank charges, and fees, and built an enriched version with the share of each code type within the invoice. With this information, each invoice was classified as products only, mixed, or special codes only.
+
+\subsection{Detectors}
+Three methods were compared. Isolation Forest \cite{liu2008} was configured with 300 trees and a contamination of 3\%. LOF \cite{breunig2000} used 20 neighbors and the same contamination. In both cases, missing values were imputed with the median and features were scaled with the median and the interquartile range. The modified z-score was used as a statistical baseline:
+\begin{equation}
+M_{ij} = \frac{0.6745\,\lvert x_{ij} - \tilde{x}_j \rvert}{\mathrm{MAD}_j},
+\end{equation}
+where $x_{ij}$ is the value of feature $j$ for invoice $i$, $\tilde{x}_j$ is the median of that feature, and $\mathrm{MAD}_j$ is its median absolute deviation. Leys et al. recommend this kind of measure instead of the standard deviation because the median is less sensitive to extreme values \cite{leys2013}. An invoice was flagged when at least one of its features exceeded a threshold of 3.5. The methods were implemented with scikit-learn \cite{pedregosa2011}.
+
+\subsection{Evaluation with Synthetic Anomalies}
+Since the dataset has no error labels, we built a controlled reference. We took a random sample of 30,000 invoices (seed 42) and altered 3\% of them, that is, 900 invoices. For each one, a feature was chosen at random among total quantity, mean unit price, total revenue, number of lines, and absolute revenue, and it was multiplied by 8, $-6$, or 10. The three detectors were applied to the altered sample with the nine features of the base model, and precision, recall, and F1 were computed against the injected labels. Because the three methods are unsupervised, each one is fitted and flags invoices on the same set, without a train and test split. The synthetic labels are not used for fitting and serve only to compute the metrics. As a reference we used the expected value of a classifier that flags 900 invoices at random, whose F1 is 0.030.
+
+\subsection{Indicator Sensitivity}
+On the same sample, without alterations, seven indicators were computed: number of lines, invoices, customers, recorded revenue, total quantity, mean unit price, and cancellation lines. They were then recomputed excluding the invoices flagged by each detector. The relative change is expressed as
+\begin{equation}
+\Delta_k = \frac{K_k^{\mathrm{all}} - K_k^{\mathrm{without\,flagged}}}{\lvert K_k^{\mathrm{all}} \rvert} \times 100,
+\end{equation}
+where $K_k$ is the value of indicator $k$. This calculation measures the weight of the flagged invoices in each indicator and is not evidence that those invoices are errors.
+
+\subsection{Prototype Architecture}
+Fig.~\ref{fig:arquitectura} shows the complete workflow. The code is written in Python and is split into two layers. The first is the analysis engine, in the \texttt{src} folder. The \texttt{preprocessing} module reads the two sheets of the Excel file, standardizes the columns, and builds the invoice-level features, and \texttt{reliability} computes the quality dimensions and index. The \texttt{feature\_engineering} module classifies special codes and builds the enriched model, and \texttt{anomaly\_detection} contains the three detectors. Finally, \texttt{experimental} injects the alterations and computes the metrics, and \texttt{kpi\_calculation} computes the indicators and the exclusion scenarios. The second layer is the dashboard, which only calls those modules and does not duplicate their logic.
+
+The experiments were run in Google Colab with Python 3.13, pandas, and scikit-learn \cite{pedregosa2011}, in six notebooks that follow the order of the workflow. To check reproducibility, the repository includes a script that repeats the computation from the original Excel file with the same parameters and seeds and compares 36 figures reported in this paper (quality counts, flagged invoices, F1, true positives, and indicator changes). With pandas 3.1 and scikit-learn 1.9, all 36 figures matched the values reported here.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_architecture.pdf}
+\caption{Prototype architecture: analysis engine and visualization layer.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Exploration Dashboard}
+The dashboard was built with Streamlit and Plotly. Its goal is to let a person without programming knowledge review the results and understand where they come from. It has one page for loading data and eight analysis pages: executive summary, data quality, exploratory analysis, anomaly detection, model evaluation, indicator sensitivity, invoice explorer, and downloads. Fig.~\ref{fig:tablero} shows four of them, captured from the running dashboard with the Online Retail II data. The interface is in Spanish because it was designed for Colombian users.
+
+The dashboard loads the UCI file or an Excel file with the same structure. Before processing it, it checks that each sheet has the expected columns and computes its SHA-256 fingerprint, which is checked again at the end to confirm that the file did not change. The lines, invoice features, and detector flags are cached, so the first load of the full file takes less than a minute on the test machine and later loads are immediate.
+
+On the detection page, the user chooses the algorithm, the feature set (base or enriched), and its parameters: contamination, number of neighbors, number of trees, or modified z-score threshold. The output includes the number and share of flagged invoices, the score distribution, the alert rate by invoice type, the agreement between methods, and a table with search and filters. The invoice explorer shows a profile of each invoice, the methods that flagged it, its percentile on each feature, and its source lines.
+
+Two design decisions were made to avoid confusing the user. First, the official results of this paper are shown with their own label and are never mixed with the runs that the user launches from the interface, which stay in the session and can be downloaded separately. Second, the dashboard does not delete or correct records: every page uses the terms flagged invoices or alerts for review, and the sensitivity page states that excluding invoices is a hypothetical scenario. The downloads page exports the invoice features, the invoices flagged by each method, the quality report, and the official tables in CSV or Excel format.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_tablero.png}
+\caption{Screenshots of the running dashboard with Online Retail II (Spanish interface): (a) executive summary, (b) anomaly detection with the configuration used in this paper, (c) model evaluation with the official results, and (d) business indicator sensitivity.}
+\label{fig:tablero}
+\end{figure*}
+
+\section{Results}
+
+\subsection{Dataset Quality}
+Table~\ref{tab:calidad} summarizes the profile. The field with the most missing values is the customer identifier, absent in 22.8\% of the lines. There are 12,133 exact duplicate lines and 8,292 cancellation invoices (15.5\% of all invoices). The observed quality index was 98.7 out of 100. Fig.~\ref{fig:calidad} shows the three dimensions and the contribution of each one to the index: completeness takes away the most points because of the unidentified customers.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_quality.pdf}
+\caption{Quality dimensions of Online Retail II and their contribution to the observed quality index (weights of 40\%, 30\%, and 30\%).}
+\label{fig:calidad}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Quality Profile of Online Retail II}
+\label{tab:calidad}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Indicator & Value \\
+\midrule
+Transaction lines & 1,067,371 \\
+Invoices & 53,628 \\
+Cancellation invoices & 8,292 (15.5\%) \\
+Lines without customer identifier & 243,007 (22.8\%) \\
+Exact duplicate lines & 12,133 (1.1\%) \\
+Lines with negative quantity & 22,950 (2.2\%) \\
+Completeness / uniqueness / validity & 0.977 / 0.989 / 0.999 \\
+Observed quality index & 98.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detection on the Full Dataset}
+With a contamination of 3\%, Isolation Forest flagged 1,609 invoices and LOF flagged 1,607. The modified z-score, which does not use that parameter, flagged 21,359 invoices (39.8\%). Among the invoices flagged by Isolation Forest, 33.0\% were cancellations, compared with 15.5\% in the whole dataset. The base and enriched models agreed on 932 invoices (57.9\%). Fig.~\ref{fig:marcadas}(a) compares the number of invoices flagged by each method.
+
+Table~\ref{tab:composicion} shows the alert rate by invoice composition. In the base model, invoices with special codes only were flagged in 46.1\% of cases. In the enriched model that rate rose to 92.2\%, while for invoices with products only it fell to 0.2\%, as shown in Fig.~\ref{fig:marcadas}(b).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_flagged_invoices.pdf}
+\caption{Flagged invoices on the full dataset: (a) number of invoices flagged by each method (Isolation Forest with 9 features, LOF and modified z-score with 14 features) and (b) Isolation Forest alert rate by invoice composition in the base and enriched models.}
+\label{fig:marcadas}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Isolation Forest Alert Rate by Invoice Composition}
+\label{tab:composicion}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Invoice type & Invoices & Base (\%) & Enriched (\%) \\
+\midrule
+Products only & 48,203 & 1.1 & 0.2 \\
+Mixed & 3,994 & 10.3 & 4.3 \\
+Special codes only & 1,431 & 46.1 & 92.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation with Synthetic Anomalies}
+Table~\ref{tab:sintetica} and Fig.~\ref{fig:metricas} present the metrics. LOF obtained the highest F1 (0.196) and detected 176 of the 900 altered invoices. Isolation Forest detected 37, with an F1 of 0.041, barely above chance. The modified z-score found 732 altered invoices but flagged 12,315 in total, so its precision was 0.059. For Isolation Forest and LOF, precision and recall are equal because both flag exactly 900 invoices, the same number as the altered invoices.
+
+\begin{table}[!t]
+\caption{Performance Against 900 Altered Invoices (Sample of 30,000)}
+\label{tab:sintetica}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Prec. & Rec. & F1 & TP & FP \\
+\midrule
+Isolation Forest & 0.041 & 0.041 & 0.041 & 37 & 863 \\
+LOF & 0.196 & 0.196 & 0.196 & 176 & 724 \\
+Modified z (MAD) & 0.059 & 0.813 & 0.111 & 732 & 11,583 \\
+Random (expected) & 0.030 & 0.030 & 0.030 & 27 & 873 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_synthetic_metrics.pdf}
+\caption{Precision, recall, and F1 of each detector. The dashed line marks the F1 expected by chance.}
+\label{fig:metricas}
+\end{figure}
+
+\subsection{Indicator Sensitivity}
+Table~\ref{tab:kpi} shows the percentage change of each indicator when the flagged invoices are excluded. The 900 invoices flagged by Isolation Forest (3\% of the sample) account for 23.0\% of recorded revenue and 25.8\% of the quantity sold. The 900 flagged by LOF account for 2.3\% of revenue. When the invoices flagged by the modified z-score are excluded, revenue drops by 62.1\%. Fig.~\ref{fig:kpi} shows the seven indicators together: with the same number of alerts, Isolation Forest and LOF produce changes of very different size in almost every indicator, except the number of invoices, which drops by 3\% in both cases by construction.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_kpi_sensitivity.pdf}
+\caption{Percentage change of each indicator when the invoices flagged by each method are excluded from the sample of 30,000 invoices.}
+\label{fig:kpi}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Change in Indicators After Excluding Flagged Invoices (\%)}
+\label{tab:kpi}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Indicator & IF & LOF & Mod. z \\
+\midrule
+Recorded revenue & 23.0 & 2.3 & 62.1 \\
+Total quantity & 25.8 & 7.7 & 63.1 \\
+Mean unit price & 31.3 & 2.3 & 34.7 \\
+Transaction lines & 14.2 & 1.0 & 55.2 \\
+Cancellation lines & 5.2 & 9.5 & 42.0 \\
+Invoices & 3.0 & 3.0 & 39.7 \\
+Customers & 0.7 & 0.4 & 15.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+
+The main finding is that Isolation Forest, the central method of the initial plan, barely distinguished the synthetic alterations. One possible explanation is that the dataset already contains many very extreme real invoices, such as manual adjustments of more than 10,000 pounds or orders of more than 70,000 units. With a fixed contamination of 3\%, the model spends almost all of its alerts on those real invoices, and an ordinary invoice multiplied by 8 or 10 can still fall within the range of the distribution. This reading agrees with Table~\ref{tab:kpi}: the invoices flagged by Isolation Forest are large and weigh heavily in revenue. Therefore, the low F1 reflects the behavior of the method on these data, where it competes with unlabeled natural anomalies, and it does not allow us to generalize its performance to other settings. Campos et al. had already warned that the performance of these methods depends strongly on the dataset \cite{campos2016}.
+
+LOF obtained the best F1 because it compares each invoice with its neighbors and not with the whole dataset. A small invoice that was altered ends up far from the invoices that resemble it, even if it is not extreme in global terms. This agrees with the difference between local and global anomalies reported by Goldstein and Uchida \cite{goldstein2016}. Still, an F1 of 0.196 means that four out of five LOF alerts do not correspond to alterations, so the method is not suitable for automatic data correction.
+
+The modified z-score showed the opposite problem. Because an invoice is flagged when any of its 14 features exceeds the threshold, alerts accumulate, and in long-tailed features a high share of large invoices exceeds the threshold. The threshold of 3.5 is even stricter than the values of 2.5 to 3 suggested by Leys et al. \cite{leys2013}, so the excess of alerts comes from the combination rule and not from the threshold. A rule that requires several extreme features, or that uses the sum of the scores, would reduce the number of alerts.
+
+The enriched model shows a design risk. By including the share of special codes as features, the detector flagged 92.2\% of the invoices that contain only those codes. The model thus reproduces a category that is already known by rule, and its output is a classification rather than a finding.
+
+For an SME, the sensitivity analysis is the result with the most practical use. If a manager excluded the Isolation Forest alerts, they would see revenue 23\% lower. If they used the LOF alerts, the change would be 2.3\%. The choice of detector therefore shapes how the business is read. For this reason, alerts should go through human review with the context of the product code and the invoice type instead of being removed automatically.
+
+The dashboard turns this analysis into a consultation tool. Its value is that the user can see, for the same invoice, which methods flag it, how much it weighs in the indicators, and what its source lines are, and then decide with that context. It does not replace human review or make decisions about the records.
+
+This study has several limitations. It uses a single dataset from a British retailer that does not represent Colombian SMEs. The synthetic alterations follow a simple pattern (multiplying one feature) that may not resemble real errors. Contamination was fixed at 3\% without a sensitivity analysis of that parameter, and the evaluation used a single seed. In addition, the synthetic evaluation used nine features, while LOF and the modified z-score on the full dataset used 14, so Tables~\ref{tab:composicion} and \ref{tab:sintetica} do not compare exactly the same configurations. Finally, the dashboard is an exploration prototype: it was not evaluated with SME users and was not tested as a production system.
+
+\section{Conclusions}
+
+This work combined quality profiling, detection of atypical invoices, and indicator sensitivity analysis on Online Retail II. The observed quality index was high (98.7), and even so, 3\% of the invoices accounted for up to 23\% of revenue. In the evaluation with synthetic alterations, LOF had the best F1 (0.196), Isolation Forest stayed close to chance (0.041), and the modified z-score flagged 41\% of the sample.
+
+The results indicate that, in transactional data with many natural anomalies, none of the tested detectors is enough to clean data without human review. Their usefulness lies in prioritizing the invoices that need review and in quantifying how much an indicator depends on a small number of transactions. The dashboard supports that review interactively and keeps the official results separate from new runs.
+
+As future work, we propose evaluating several contamination rates and seeds, using the same features in all experiments, designing alterations that look more like real data entry errors, testing the workflow with data from a Colombian SME, and evaluating the dashboard with users from this kind of company.
+
+\begin{thebibliography}{24}
+
+\bibitem{oecd2019}
+OECD, \emph{OECD SME and Entrepreneurship Outlook 2019}. Paris, France: OECD Publishing, 2019, doi: 10.1787/34907e9c-en.
+
+\bibitem{chen2012bia}
+H. Chen, R. H. L. Chiang, and V. C. Storey, ``Business intelligence and analytics: From big data to big impact,'' \emph{MIS Quarterly}, vol. 36, no. 4, pp. 1165-1188, 2012, doi: 10.2307/41703503.
+
+\bibitem{llave2017}
+M. R. Llave, ``Business intelligence and analytics in small and medium-sized enterprises: A systematic literature review,'' \emph{Procedia Computer Science}, vol. 121, pp. 194-205, 2017, doi: 10.1016/j.procs.2017.11.027.
+
+\bibitem{olszak2012}
+C. M. Olszak and E. Ziemba, ``Critical success factors for implementing business intelligence systems in small and medium enterprises on the example of Upper Silesia, Poland,'' \emph{Interdisciplinary Journal of Information, Knowledge, and Management}, vol. 7, pp. 129-150, 2012, doi: 10.28945/1584.
+
+\bibitem{wang1996}
+R. Y. Wang and D. M. Strong, ``Beyond accuracy: What data quality means to data consumers,'' \emph{Journal of Management Information Systems}, vol. 12, no. 4, pp. 5-33, 1996, doi: 10.1080/07421222.1996.11518099.
+
+\bibitem{pipino2002}
+L. L. Pipino, Y. W. Lee, and R. Y. Wang, ``Data quality assessment,'' \emph{Communications of the ACM}, vol. 45, no. 4, pp. 211-218, 2002, doi: 10.1145/505248.506010.
+
+\bibitem{batini2009}
+C. Batini, C. Cappiello, C. Francalanci, and A. Maurino, ``Methodologies for data quality assessment and improvement,'' \emph{ACM Computing Surveys}, vol. 41, no. 3, pp. 1-52, 2009, doi: 10.1145/1541880.1541883.
+
+\bibitem{chandola2009}
+V. Chandola, A. Banerjee, and V. Kumar, ``Anomaly detection: A survey,'' \emph{ACM Computing Surveys}, vol. 41, no. 3, pp. 1-58, 2009, doi: 10.1145/1541880.1541882.
+
+\bibitem{bolton2002}
+R. J. Bolton and D. J. Hand, ``Statistical fraud detection: A review,'' \emph{Statistical Science}, vol. 17, no. 3, pp. 235-255, 2002, doi: 10.1214/ss/1042727940.
+
+\bibitem{ahmed2016}
+M. Ahmed, A. N. Mahmood, and M. R. Islam, ``A survey of anomaly detection techniques in financial domain,'' \emph{Future Generation Computer Systems}, vol. 55, pp. 278-288, 2016, doi: 10.1016/j.future.2015.01.001.
+
+\bibitem{abedjan2015}
+Z. Abedjan, L. Golab, and F. Naumann, ``Profiling relational data: A survey,'' \emph{The VLDB Journal}, vol. 24, no. 4, pp. 557-581, 2015, doi: 10.1007/s00778-015-0389-y.
+
+\bibitem{schelter2018}
+S. Schelter, D. Lange, P. Schmidt, M. Celikel, F. Biessmann, and A. Grafberger, ``Automating large-scale data quality verification,'' \emph{Proceedings of the VLDB Endowment}, vol. 11, no. 12, pp. 1781-1794, 2018, doi: 10.14778/3229863.3229867.
+
+\bibitem{msft2026}
+Microsoft, ``Anomaly detection tutorial for Power BI,'' Microsoft Learn, updated Jul. 23, 2026. [Online]. Available: \url{https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-anomaly-detection}
+
+\bibitem{ren2019}
+H. Ren \emph{et al.}, ``Time-series anomaly detection service at Microsoft,'' in \emph{Proc. 25th ACM SIGKDD Int. Conf. Knowledge Discovery \& Data Mining}, 2019, pp. 3009-3017, doi: 10.1145/3292500.3330680.
+
+\bibitem{liu2008}
+F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation forest,'' in \emph{Proc. 8th IEEE Int. Conf. Data Mining (ICDM)}, 2008, pp. 413-422, doi: 10.1109/ICDM.2008.17.
+
+\bibitem{liu2012}
+F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation-based anomaly detection,'' \emph{ACM Transactions on Knowledge Discovery from Data}, vol. 6, no. 1, pp. 1-39, 2012, doi: 10.1145/2133360.2133363.
+
+\bibitem{breunig2000}
+M. M. Breunig, H.-P. Kriegel, R. T. Ng, and J. Sander, ``LOF: Identifying density-based local outliers,'' in \emph{Proc. 2000 ACM SIGMOD Int. Conf. Management of Data}, 2000, pp. 93-104, doi: 10.1145/342009.335388.
+
+\bibitem{goldstein2016}
+M. Goldstein and S. Uchida, ``A comparative evaluation of unsupervised anomaly detection algorithms for multivariate data,'' \emph{PLOS ONE}, vol. 11, no. 4, Art. no. e0152173, 2016, doi: 10.1371/journal.pone.0152173.
+
+\bibitem{campos2016}
+G. O. Campos \emph{et al.}, ``On the evaluation of unsupervised outlier detection: Measures, datasets, and an empirical study,'' \emph{Data Mining and Knowledge Discovery}, vol. 30, no. 4, pp. 891-927, 2016, doi: 10.1007/s10618-015-0444-8.
+
+\bibitem{pang2021}
+G. Pang, C. Shen, L. Cao, and A. van den Hengel, ``Deep learning for anomaly detection: A review,'' \emph{ACM Computing Surveys}, vol. 54, no. 2, pp. 1-38, 2021, doi: 10.1145/3439950.
+
+\bibitem{uci2012}
+D. Chen, ``Online Retail II,'' UCI Machine Learning Repository, 2012, doi: 10.24432/C5CG6D.
+
+\bibitem{chen2012rfm}
+D. Chen, S. L. Sain, and K. Guo, ``Data mining for the online retail industry: A case study of RFM model-based customer segmentation using data mining,'' \emph{Journal of Database Marketing \& Customer Strategy Management}, vol. 19, no. 3, pp. 197-208, 2012, doi: 10.1057/dbm.2012.17.
+
+\bibitem{leys2013}
+C. Leys, C. Ley, O. Klein, P. Bernard, and L. Licata, ``Detecting outliers: Do not use standard deviation around the mean, use absolute deviation around the median,'' \emph{Journal of Experimental Social Psychology}, vol. 49, no. 4, pp. 764-766, 2013, doi: 10.1016/j.jesp.2013.03.013.
+
+\bibitem{pedregosa2011}
+F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{Journal of Machine Learning Research}, vol. 12, pp. 2825-2830, 2011.
+
 \end{thebibliography}
+
 \end{document}

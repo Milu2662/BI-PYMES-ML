@@ -2,7 +2,7 @@
 
 Herramienta experimental de Business Intelligence para analizar información transaccional de ventas, evaluar la calidad de los datos, priorizar facturas atípicas y aportar evidencia para su revisión. El proyecto integra reglas de calidad, métodos no supervisados de detección de anomalías y análisis de sensibilidad de indicadores.
 
-> **Estado actual:** el flujo analítico de extremo a extremo está implementado y validado sobre el conjunto Online Retail II. La ejecución se realiza desde línea de comandos mediante `run_pipeline.py`. La interfaz de escritorio para usuarios no técnicos aún no forma parte de esta versión.
+> **Estado actual:** el flujo analítico de extremo a extremo está implementado y validado sobre el conjunto Online Retail II. Se ejecuta desde línea de comandos con `run_pipeline.py` y los resultados del artículo se pueden explorar en un tablero web hecho con Streamlit (`streamlit run app.py`). La interfaz de escritorio para usuarios no técnicos sigue pendiente.
 
 ## Objetivo y alcance
 
@@ -100,6 +100,65 @@ En Windows, se puede ejecutar con:
 
 La ejecución completa sobre Online Retail II puede tardar varios minutos, dependiendo del equipo.
 
+## Tablero de exploración (Streamlit)
+
+El tablero muestra la calidad de los datos, las facturas marcadas por los tres detectores y la sensibilidad de los indicadores, con las cifras del artículo y con ejecuciones nuevas que el usuario configura.
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Se abre en `http://localhost:8501`. La primera vez procesa el Excel (menos de un minuto con Online Retail II) y guarda una copia de trabajo en `data/processed/`; las siguientes cargas son inmediatas.
+
+| Página | Qué muestra |
+|---|---|
+| Inicio y datos | Archivo activo, huella SHA-256, carga de un Excel propio (se valida antes de usarlo) o descarga desde la UCI. |
+| Resumen ejecutivo | Transacciones, facturas, clientes, cancelaciones, índice de calidad, facturas e ingreso por mes, composición de las facturas. |
+| Calidad de los datos | Completitud, unicidad, validez, faltantes por columna, reglas cumplidas e incumplidas, aporte de cada dimensión al índice. |
+| Análisis exploratorio | Series mensuales con filtros de periodo y país, distribución de ingresos, precios, clientes, países y cancelaciones. |
+| Detección de anomalías | Resultados con la configuración del artículo y ejecución interactiva de IF, LOF o z modificado con parámetros ajustables. |
+| Evaluación de modelos | Precisión, exhaustividad, F1, VP y FP oficiales frente al azar, y una evaluación nueva con otra semilla, separada de la oficial. |
+| Sensibilidad de indicadores | Cambio de los siete indicadores al excluir, como escenario hipotético, las facturas de cada método. |
+| Explorador de facturas | Ficha de cada factura: métodos que la marcan, percentiles por variable y líneas de origen. |
+| Descargas | CSV y Excel de variables, facturas marcadas, reporte de calidad y tablas oficiales. |
+
+Las cifras oficiales del artículo están en `src/official_results.py` y en `results/official/`. El tablero nunca las mezcla con las ejecuciones interactivas, que solo viven en la sesión. El tablero no elimina ni corrige registros.
+
+Las capturas de pantalla de `assets/screenshots/` se tomaron del tablero en ejecución con `tools/capture_screenshots.py`.
+
+## Reproducir las cifras del artículo
+
+```bash
+python scripts_reproduce_article_results.py
+```
+
+Lee el Excel, repite el cálculo con los mismos parámetros y semillas de los notebooks y compara 36 cifras con las del artículo. La salida queda en `results/reproduction/comparison_with_official.csv`. En la última ejecución (pandas 3.1, scikit-learn 1.9) coincidieron las 36.
+
+## Prueba aislada con un Excel sintético
+
+`run_pipeline.py` acepta `--output-dir`, que también se puede fijar con la variable de entorno `BI_PYMES_ML_METRICS`. Así se prueba el flujo sin tocar `results/metrics/`:
+
+```bash
+python tools/make_synthetic_excel.py
+python run_pipeline.py --input data/synthetic/synthetic_retail.xlsx --output-dir results/synthetic_test/metrics
+```
+
+El Excel sintético incluye facturas normales, perfiles repetidos, devoluciones, cancelaciones exactas, importes opuestos, una cancelación con dos contrapartes posibles, clientes faltantes, códigos especiales, un pedido extremo y una línea duplicada. Las 13 etapas terminan y la huella del archivo no cambia. La prueba `tests/test_dashboard.py::test_pipeline_writes_only_to_output_dir` lo verifica en cada ejecución de pytest.
+
+## Artículo
+
+La carpeta `paper/` tiene el artículo en formato IEEE (plantilla de conferencia):
+
+| Archivo | Contenido |
+|---|---|
+| `articulo_ieee_es.tex`, `.pdf`, `.docx` | Versión en español. |
+| `article_ieee.tex`, `.pdf`, `.docx` | Versión en inglés. |
+| `figures/es/`, `figures/en/` | Figuras en PDF y PNG; `make_figures.py` las regenera desde las cifras oficiales. |
+| `figures/tikz/` | Fuente del diagrama de arquitectura. |
+
+Para compilar: `pdflatex articulo_ieee_es.tex` dos veces dentro de `paper/` (o subir la carpeta a Overleaf). El Word se genera con `python tools/tex_to_docx.py paper/articulo_ieee_es.tex paper/articulo_ieee_es.docx es paper/figures/es`.
+
 ## Resultados
 
 Los resultados de la ejecución se guardan en `results/metrics/`. Entre los principales archivos se encuentran:
@@ -131,7 +190,7 @@ Para comprobar la sintaxis de los módulos y scripts:
 .venv/bin/python -m compileall -q src run_pipeline.py scripts_*.py
 ```
 
-La validación integral más reciente sobre el conjunto de referencia terminó correctamente con 13 etapas exitosas, 27 pruebas aprobadas y 53.628 facturas integradas. La huella SHA-256 del archivo de entrada permaneció sin cambios.
+La validación integral más reciente sobre el conjunto de referencia terminó correctamente con 13 etapas exitosas y 53.628 facturas integradas (1.267 pares de relaciones candidatos y 1.894 facturas con relaciones). La huella SHA-256 del archivo de entrada permaneció sin cambios. La suite tiene las 27 pruebas originales más las del tablero, la reproducción de cifras y el aislamiento de salidas.
 
 ## Interpretación responsable
 
@@ -150,12 +209,19 @@ Los resultados deben interpretarse como apoyo a la revisión, no como decisiones
 BI-PYMES-ML/
 ├── data/
 │   └── raw/                 # Datos de entrada
+├── app.py                   # Tablero Streamlit (streamlit run app.py)
+├── dashboard/
+│   ├── common.py            # Utilidades compartidas por las páginas
+│   └── views/               # Páginas del tablero
 ├── notebook/                # Exploración y experimentación
-├── paper/                   # Material de investigación
+├── paper/                   # Artículo IEEE (español e inglés) y figuras
 ├── results/
 │   └── metrics/             # Resultados y auditorías generadas
 ├── scripts_*.py              # Etapas y auditorías del flujo
 ├── src/                     # Módulos reutilizables del análisis
+├── results/official/        # Cifras oficiales del artículo
+├── assets/screenshots/      # Capturas reales del tablero
+├── tools/                   # Capturas, Excel sintético y conversión a Word
 ├── tests/                   # Pruebas automatizadas
 ├── run_pipeline.py           # Ejecución integral
 ├── requirements.txt
@@ -164,4 +230,4 @@ BI-PYMES-ML/
 
 ## Limitaciones y trabajo futuro
 
-La validación actual demuestra que el flujo puede ejecutarse de principio a fin sobre el dataset de referencia; no constituye una validación de desempeño en producción ni una prueba de generalización a cualquier PYME. La selección y ponderación definitiva de señales requiere validación adicional con datos y conocimiento del negocio. También está pendiente desarrollar y validar la interfaz de escritorio orientada a usuarios no técnicos.
+La validación actual demuestra que el flujo puede ejecutarse de principio a fin sobre el dataset de referencia; no constituye una validación de desempeño en producción ni una prueba de generalización a cualquier PYME. La selección y ponderación definitiva de señales requiere validación adicional con datos y conocimiento del negocio. También está pendiente desarrollar y validar la interfaz de escritorio orientada a usuarios no técnicos; el tablero Streamlit es una herramienta de exploración para la entrega académica y no se evaluó con usuarios de PYMES.
